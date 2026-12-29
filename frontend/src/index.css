@@ -1,7 +1,92 @@
 @import 'tailwindcss';
+@import '@fontsource/metropolis/400.css';
+@import '@fontsource/metropolis/500.css';
+@import '@fontsource/metropolis/600.css';
+@import '@fontsource/metropolis/700.css';
 
 /* Colours taken from the design. Each one becomes classes such as bg-brand and text-brand. */
 @theme {
-  --color-brand: #4618ac;
-  --color-ink: #150733;
+  --font-sans: 'Metropolis', system-ui, sans-serif;
+
+  --color-brand: #4618ac; /* page background */
+  --color-bar: #341281; /* navigation bar */
+  --color-panel: #5825cc; /* filter panel */
+  --color-field: #461da3; /* inputs inside the panel */
+  --color-chip: #2c0e6c; /* round buttons */
+  --color-card: #1f0a4d; /* product card */
+  --color-ink: #150733; /* footer */
+  --color-accent: #fad318; /* yellow */
+  --color-mint: #63e3c2; /* card border */
+  --color-region: #23c299;
+  --color-region-limited: #e76a8c;
+  --color-discount: #84e916;
+  --color-soft: #cdbef0; /* secondary text on purple */
+  --color-muted: #b3aac9; /* secondary text on dark cards */
+  --color-link: #dcd8e6; /* links in the navigation bar and footer */
+}
+
+@layer base {
+  body {
+    /* This version of the font is slightly narrower than the one in the design. */
+    letter-spacing: 0.015em;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  /* Shows where you are when you move with the Tab key. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* The page behind an open menu or filter panel should not scroll. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+
+/*
+  The open sort list. "base-select" lets us style it while the browser keeps doing the keyboard and
+  screen reader work. Browsers without it show their own list, which works the same.
+*/
+@supports (appearance: base-select) {
+  .sort-select,
+  .sort-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .sort-select::picker-icon {
+    display: none;
+  }
+
+  .sort-select::picker(select) {
+    width: 250px;
+    margin-top: 10px;
+    border: 0;
+    background: white;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+    position-area: block-end span-inline-start;
+  }
+
+  .sort-select option {
+    min-height: 30px;
+    padding: 5px 15px;
+    background: white;
+    color: black;
+    font-size: 13px;
+  }
+
+  .sort-select option:hover,
+  .sort-select option:focus-visible {
+    outline: none;
+    background: #ece7f8;
+  }
+
+  .sort-select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--color-region);
+  }
 }

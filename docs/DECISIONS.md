@@ -31,6 +31,24 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 | Migrations run when the container starts, and a failed migration stops the start | Free Render has no pre-deploy step, and code never runs on outdated tables | Start anyway: the site stays up if Neon is down during a restart, but it could run on the wrong tables |
 | Small `useApi` hook and React Context | Little code, and all of it explainable | TanStack Query: caching and retries, but another library to learn |
 
+## Catalog and store
+
+| Decision | Why | Alternative and trade-off |
+|---|---|---|
+| Price and stock are not stored on the product. The price is the cheapest active offer with an available key | They can never disagree with the offers and keys | Stored copies: faster to read, but every sale and reservation must update them |
+| A sold-out product has no price (`null`). It shows "Sold out", comes last in both price sorts, and is left out when a price filter is set | No key is available, so any price would be misleading | Hide sold-out products: a shorter list, but a visitor cannot see that we normally sell the game |
+| The database checks that `price_cents` and `list_price_cents` are above zero | A mistake in any code cannot save a free or negative price | Checks only in PHP: simpler, but the seeder and manual changes in Neon would skip them |
+| A discount is shown only when the list price is higher than the current price, and rounds to at least 1% | Anything else would be a false discount | Always show the list price: more like an advert, but misleading |
+| A store page always takes 4 queries: total, products, platforms, regions. A test checks this | One query per product would get slower with every product on the page | Load the platform of each product separately: less to think about, but 20 products would need over 40 queries |
+| Unique indexes on slugs, seller names and offers; normal indexes on the filter columns; a partial index on unsold keys; a trigram index on the search text | The unique ones prevent duplicates. The others keep filters, stock counts and search fast as the catalog grows | Fewer indexes: at about 100 products it would be equally fast today |
+| The sort list is a normal `<select>`, styled with the CSS value `base-select` | It looks like the design, and the browser still handles the keyboard and screen readers | Build our own list: the same look in every browser, but much more code. Browsers without `base-select` show their own list, which works the same |
+| Tables are created in the phase that uses them | Every table can be explained together with its code | All tables at once: fewer migrations, but empty tables without code |
+| Filters are kept in the address, with prices in cents | Links, reload and the Back button work, and the address matches the API | React state: a cleaner address, but Back would leave the store |
+| Filter counts follow the other chosen filters | The number shows what you would get by ticking the box | Fixed counts: one simple query per group, but wrong as soon as something is chosen |
+| `react-router` library | Pages, links, Back and the address are its job | Our own router: no library, but more code to write and explain |
+| Metropolis font through `@fontsource/metropolis`, served by our app | Same look as the design, and no requests to Google. License checked on 2026-12-29: the Unlicense (public domain), in the package's `LICENSE` file and in the Fontsource catalog. Free to use and share, no credit needed | System font: nothing to download, but visibly different |
+| Cards have no buttons and are not links until the product page (phase 3) and cart (phase 4) exist | No dead buttons | Disabled buttons: closer to the design, but they do nothing |
+
 ## Checkout
 
 | Decision | Why | Alternative and trade-off |
@@ -75,3 +93,5 @@ The brief says a few features done extensively beat many minimal ones. These are
 
 - 2026-12-29: first version, approved with the plan.
 - 2026-12-29 (phase 1): added the file cache, `TEST_DB_URL` and migration-on-start decisions.
+- 2026-12-29 (phase 2): added the "Catalog and store" section, with two new libraries: `react-router` and `@fontsource/metropolis`.
+- 2026-12-29 (phase 2): compared the store with the live site and adjusted sizes, font weights, hover and focus states.

@@ -12,6 +12,11 @@ fi
 # Create or update the database tables. --force is needed because this is production.
 php artisan migrate --force
 
+# Fill the store. Runs only while SEED_ON_START=true is set in Render, and is safe to repeat.
+if [ "$SEED_ON_START" = "true" ]; then
+    php artisan db:seed --force
+fi
+
 # Save the settings and routes in one file each, so requests are faster
 php artisan config:cache
 php artisan route:cache

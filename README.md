@@ -13,7 +13,7 @@ You need PHP 8.5 with `pdo_pgsql`, Composer, Node 26, and a Neon project with a 
 
 1. In `backend/`: run `composer install` and copy `.env.example` to `.env`.
 2. Run `php artisan key:generate`, then fill in `DB_URL` and `TEST_DB_URL` in `.env`.
-3. Run `php artisan migrate`, then `php artisan serve`.
+3. Run `php artisan migrate --seed` to create the tables and the demo catalog, then `php artisan serve`.
 4. In a second terminal, in `frontend/`: run `npm install`, then `npm run dev`.
 5. Open http://localhost:5173.
 
@@ -21,3 +21,9 @@ You need PHP 8.5 with `pdo_pgsql`, Composer, Node 26, and a Neon project with a 
 
 - `backend/`: `php artisan test`. This erases the `test` branch, and stops if `TEST_DB_URL` is missing or has the same host as `DB_URL`.
 - `frontend/`: `npm run lint` and `npm run build`.
+
+## Seed production
+
+1. In Render, set `SEED_ON_START=true` and save. Render deploys again and seeds when the container starts.
+2. Check the log for "CatalogSeeder ... DONE", then open the store.
+3. Set `SEED_ON_START=false`.
