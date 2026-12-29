@@ -253,3 +253,20 @@ The "Log in" link puts the current page in the router's `state`. This is not in 
 - **Writing:** every change starts from `readCart()`, not from what React remembers. Otherwise an old tab could overwrite what you just added in another one. It is the same idea as the quick-click bug in phase 2.
 
 Only the cart follows between tabs. If you sign out in one tab, another tab shows your name until it is reloaded, but the server already treats it as a guest.
+
+### A bug we fixed: the build needed a database
+
+The first deploy of phase 4 failed while Render was building the image: `Undefined array key "database"`. The old version stayed online.
+
+**What happened:**
+
+1. During the build, Composer runs `php artisan package:discover`, which starts Laravel.
+2. When Laravel starts, it runs `boot()` in [AppServiceProvider.php](../backend/app/Providers/AppServiceProvider.php). There we set the limits with `RateLimiter::for(...)`, so Laravel created the rate limiter at once.
+3. The rate limiter keeps its counts in the cache. `CACHE_STORE=file` is set later in the [Dockerfile](../Dockerfile), so during the build Laravel used its default: a cache in the database.
+4. Laravel prepared a database connection, but there is no `DB_URL` during the build.
+
+**Why the tests did not see it:** they set their own values in [phpunit.xml](../backend/phpunit.xml): a cache in memory and a test database. The local `.env` hid it too. The mistake only appears when both are missing.
+
+**The fix:** `callAfterResolving` means "run this once somebody asks for the rate limiter". The limits are now set at the first request that needs them, so Laravel starts without a cache or a database.
+
+**The check:** [StartupTest.php](../backend/tests/Feature/StartupTest.php) starts Laravel in a separate process, with an empty `DB_URL` and Laravel's default settings, and runs the same command as the build. It fails on the old code.
