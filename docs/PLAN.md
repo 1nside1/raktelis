@@ -85,7 +85,7 @@ All routes are under `/api`. Errors share one JSON shape.
 ## The two deep parts
 
 ### Checkout
-1. The browser cart holds only offer ids and quantities. The server always supplies prices.
+1. The browser cart holds offer ids, quantities and the price seen when adding, which only serves to show a change. The browser sends just ids and quantities. The server always supplies prices.
 2. `POST /orders` carries a random token made when checkout opens. In one transaction the server locks the offers in id order, recalculates the total and reserves the keys. If the total differs from what the buyer saw, it returns 409 with the new price.
 3. **A double click creates one order:** the token is unique per user, so a repeated request returns the first order.
    - **A new attempt needs a new token.** The browser replaces it after a decline, cancel or expiry, and whenever the cart changes. Reusing the old one would only return the dead order.
@@ -144,7 +144,7 @@ docs/PLAN.md   docs/DECISIONS.md   docs/ai-chat-history.md
 | Lock offer rows while reserving | `FOR UPDATE SKIP LOCKED` on keys | Handles more simultaneous buyers, but is harder to explain and can wrongly report "sold out" |
 | Cart in the browser, priced by the server | Cart in the database | Follows the user across devices, but needs guest carts and merging at sign-in |
 | Search in Postgres with `pg_trgm` | Meilisearch | Better typo handling built in, but a second service to host and keep in sync |
-| Sanctum cookie session | Bearer token in localStorage | Simpler requests, but any injected script could steal the token |
+| Laravel's built-in cookie session (changed from Sanctum in phase 4) | Bearer token in localStorage | Simpler requests, but any injected script could steal the token |
 | Steam cover URLs in the database | Copy the images into our app | No dependence on Steam's servers, but we would store and republish the artwork ourselves |
 | One endpoint per homepage block | One combined `/home` response | Fewer requests, but one slow or broken block affects the page |
 | Small `useApi` hook and React Context | TanStack Query | Adds caching and retries, but it is another library to learn and explain |

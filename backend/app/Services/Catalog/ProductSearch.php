@@ -51,23 +51,26 @@ class ProductSearch
     }
 
     /**
-     * Products that match the filters, each with its current price_cents.
+     * Products that match the filters, each with its current price_cents and the offer_id that has this price.
      *
      * @return Builder<Product>
      */
     public function filter(array $filters): Builder
     {
         // The price of a product is its cheapest active offer that has an available key.
+        // "distinct on" keeps the first row of each product, and the sorting puts the cheapest first.
         $stock = ProductKey::available()
             ->join('offers', 'offers.id', '=', 'product_keys.offer_id')
             ->where('offers.is_active', true)
-            ->groupBy('offers.product_id')
-            ->selectRaw('offers.product_id, min(offers.price_cents) as price_cents');
+            ->selectRaw('distinct on (offers.product_id) offers.product_id, offers.price_cents, offers.id as offer_id')
+            ->orderBy('offers.product_id')
+            ->orderBy('offers.price_cents')
+            ->orderBy('offers.id');
 
         // A left join keeps sold-out products. Their price_cents is null.
         $query = Product::query()
             ->leftJoinSub($stock, 'stock', 'stock.product_id', '=', 'products.id')
-            ->select('products.*', 'stock.price_cents');
+            ->select('products.*', 'stock.price_cents', 'stock.offer_id');
 
         foreach (['platform', 'region', 'genre'] as $name) {
             if (isset($filters[$name])) {

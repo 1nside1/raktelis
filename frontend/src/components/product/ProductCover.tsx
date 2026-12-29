@@ -1,12 +1,14 @@
 import { useState } from 'react'
 
+type Props = { title: string; url: string | null; small?: boolean }
+
 /** The cover image. If there is none, or it does not load, a cover is drawn with the title. */
-export default function ProductCover({ title, url }: { title: string; url: string | null }) {
+export default function ProductCover({ title, url, small = false }: Props) {
   const [broken, setBroken] = useState(false)
 
   if (!url || broken) {
     return (
-      <div className="flex size-full items-center justify-center bg-linear-to-br from-panel to-ink px-2 pb-6 text-center text-[11px] font-bold md:px-5 md:text-xl">
+      <div className={`flex size-full items-center justify-center bg-linear-to-br from-panel to-ink text-center font-bold ${small ? 'px-1 text-[9px] leading-3 lg:text-xs' : 'px-2 pb-6 text-[11px] md:px-5 md:text-xl'}`}>
         <span className="line-clamp-5">{title}</span>
       </div>
     )

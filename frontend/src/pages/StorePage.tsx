@@ -120,7 +120,7 @@ function ProductGrid({ data, failed, loading }: ProductGridProps) {
     return (
       <div aria-hidden="true" className={grid}>
         {Array.from({ length: 8 }, (_, index) => (
-          <div key={index} className="h-[142px] animate-pulse min-[410px]:h-[172px] bg-panel md:h-[458px]" />
+          <div key={index} className="h-[142px] animate-pulse min-[410px]:h-[172px] bg-panel md:h-[435px]" />
         ))}
       </div>
     )

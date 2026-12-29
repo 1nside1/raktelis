@@ -28,4 +28,7 @@ You need PHP 8.5 with `pdo_pgsql`, Composer, Node 26, and a Neon project with a 
 2. Check the log for "CatalogSeeder ... DONE" and "HomeSeeder ... DONE", then open the store.
 3. Set `SEED_ON_START=false`.
 
-To fill only the homepage, without touching products and keys, also set `SEED_CLASS=HomeSeeder` in step 1 and remove it in step 3.
+To run only one seeder, without touching products and keys, also set `SEED_CLASS` in step 1 and remove it in step 3:
+
+- `HomeSeeder` fills the homepage.
+- `DemoUserSeeder` creates the demo account. Until it exists, "Use demo account" shows an error.

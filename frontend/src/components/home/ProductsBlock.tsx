@@ -18,7 +18,7 @@ export default function ProductsBlock({ block }: { block: HomeBlockInfo }) {
         {data
           ? data.data.map((product) => <ProductCard key={product.slug} product={product} />)
           : Array.from({ length: 6 }, (_, index) => (
-              <div key={index} aria-hidden="true" className="h-[142px] animate-pulse bg-panel min-[410px]:h-[172px] md:h-[422px]" />
+              <div key={index} aria-hidden="true" className="h-[142px] animate-pulse bg-panel min-[410px]:h-[172px] md:h-[412px]" />
             ))}
       </Carousel>
     </BlockSection>

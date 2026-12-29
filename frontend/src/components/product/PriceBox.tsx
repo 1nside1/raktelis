@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import type { ProductDetails } from '../../api/types'
+import AddToCartButton from '../cart/AddToCartButton'
 import { SoldOutIcon } from '../ui/icons'
 import Price from './Price'
 
@@ -34,6 +35,7 @@ export default function PriceBox({ product }: { product: ProductDetails }) {
       <div className="p-5">
         <h2 className="mb-5 text-[10px] leading-3 font-bold text-accent uppercase">Best price</h2>
         <Price price={product.price_cents} listPrice={product.list_price_cents} discount={product.discount_percent} large />
+        <AddToCartButton offerId={product.offer_id!} price={product.price_cents} name={product.name} className="mt-5" />
       </div>
       <Link to="#offers" className={link}>
         See all offers

@@ -21,6 +21,10 @@
   --color-region: #23c299;
   --color-region-limited: #e76a8c;
   --color-discount: #84e916;
+  --color-badge: #d8234f; /* number on the cart */
+  --color-error: #ff9db6; /* error text on purple */
+  --color-login-field: #3d1596;
+  --color-cart-row: #2e0e73;
   --color-soft: #cdbef0; /* secondary text on purple */
   --color-muted: #b3aac9; /* secondary text on dark cards */
   --color-link: #dcd8e6; /* links in the navigation bar and footer */
@@ -45,6 +49,17 @@
   /* The page behind an open menu or filter panel should not scroll. */
   html:has(dialog[open]) {
     overflow: hidden;
+  }
+}
+
+/* Below the header, in line with the right edge of its content. */
+.account-menu {
+  inset: 50px max(20px, calc((100vw - 1200px) / 2)) auto auto;
+}
+
+@media (width >= 64rem) {
+  .account-menu {
+    top: 75px;
   }
 }
 

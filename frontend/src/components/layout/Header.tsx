@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { allProducts, dealLinks, platformLinks, productLinks } from '../../links'
 import Drawer from '../ui/Drawer'
 import { MenuIcon, SearchIcon } from '../ui/icons'
+import HeaderActions from './HeaderActions'
 import Logo from './Logo'
 import SearchBox from './SearchBox'
 
@@ -32,10 +33,14 @@ export default function Header() {
           onClick={() => setSearchOpen(!searchOpen)}
           aria-label="Search"
           aria-expanded={searchOpen}
-          className="-mr-2 ml-auto p-2 md:hidden"
+          className="ml-auto p-2 md:hidden"
         >
           <SearchIcon className="size-6" />
         </button>
+
+        <div className="md:ml-auto">
+          <HeaderActions />
+        </div>
       </div>
 
       {searchOpen && (

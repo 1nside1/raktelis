@@ -26,6 +26,7 @@ class ProductCardResource extends JsonResource
             'platform' => $this->platform->name,
             'region' => ['slug' => $this->region->slug, 'name' => $this->region->name],
             'price_cents' => $this->price_cents, // null means sold out
+            'offer_id' => $this->offer_id, // the offer with this price, for "Add to cart"
             'list_price_cents' => $discount ? $this->list_price_cents : null,
             'discount_percent' => $discount,
         ];

@@ -19,14 +19,14 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 | Decision | Why | Alternative and trade-off |
 |---|---|---|
 | One Render service: Laravel serves the built React app | One origin, so cookies work without CORS | React on Vercel: faster page loads during cold starts, but cross-site cookies and two deployments |
-| Sanctum cookie sessions, email + password | Page scripts cannot read the session cookie. No email service needed | Bearer token in localStorage: simpler requests, but an injected script could steal it |
+| Laravel's built-in cookie sessions, email + password. No Sanctum | Our site and API share one address, so Laravel's normal session is enough: no extra package, and page scripts cannot read the session cookie | Sanctum: also gives tokens for mobile apps and supports a frontend on another address. We have neither, and would need to add it if we did. Bearer token in localStorage: simpler requests, but an injected script could steal it |
 | Laravel Herd locally | Light, and PHP 8.5 and Composer are already installed | Docker Desktop: matches production, but needs WSL 2 and more memory |
 | PHP 8.5 with Apache in Docker | Same PHP version as Herd, and one process to configure | Nginx + PHP-FPM: lighter under load, but two processes |
 | Separate Neon branches for dev and test | Tests erase their data and need real Postgres features | SQLite: faster, but no `pg_trgm` or real row locks |
 | Production is seeded inside Render | Product keys are encrypted with `APP_KEY`, so the app that decrypts them must also encrypt them | Seeding from a PC: no redeploy, but the production key and database URL would sit on that PC |
 | `/api/health` makes no database call; `/api/health/db` does | An uptime monitor can call the first without keeping Neon awake | One combined check: simpler, but it wakes the database every time |
 | One endpoint per homepage block | A slow or broken block does not affect the others | One `/home` response: fewer requests, but blocks fail together |
-| Rate limits count in a file cache on the server | Simple, and does not wake the database | Database cache: counts survive a restart, but every limited request queries Neon |
+| Rate limits count in a file cache on the server. We accept that requests at exactly the same moment are sometimes not counted (about 1 in 20 in our live test) | Simple, and does not wake the database. A visitor gets a few requests more than the limit, never unlimited ones | Database cache: counts survive a restart, but every limited request queries Neon. Redis: counts exactly, but is another service to run |
 | The visitor's IP address comes from Cloudflare's `CF-Connecting-IP` header, and the `X-Forwarded-For` that arrives is thrown away | Cloudflare writes this header and answers 403 if a visitor sends it (checked on the live site), so it cannot be faked | The first address in `X-Forwarded-For`: works on any host, but a visitor can write anything there. Our choice depends on Cloudflare being in front: without it, visitors could fake the header, so moving to another host means changing it |
 | Tests have their own `TEST_DB_URL` and stop if it is missing or has the same host as `DB_URL` | Tests erase data, so they must never reach `dev` by mistake | A separate `.env.testing` file: Laravel supports it, but without the file tests would silently use `dev` |
 | Migrations run when the container starts, and a failed migration stops the start | Free Render has no pre-deploy step, and code never runs on outdated tables | Start anyway: the site stays up if Neon is down during a restart, but it could run on the wrong tables |
@@ -49,7 +49,7 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 | Filter counts follow the other chosen filters | The number shows what you would get by ticking the box | Fixed counts: one simple query per group, but wrong as soon as something is chosen |
 | `react-router` library | Pages, links, Back and the address are its job | Our own router: no library, but more code to write and explain |
 | Metropolis font through `@fontsource/metropolis`, served by our app | Same look as the design, and no requests to Google. License checked on 2026-12-29: the Unlicense (public domain), in the package's `LICENSE` file and in the Fontsource catalog. Free to use and share, no credit needed | System font: nothing to download, but visibly different |
-| Product cards link to the product page. They, the price box and the offers get buttons only when the cart exists (phase 4) | No dead buttons | Disabled buttons: closer to the design, but they do nothing |
+| The card buttons add the cheapest offer to the cart. The server sends its id as `offer_id` | The offer you add is the one whose price you see | Always go to the product page to choose an offer: less code, but an extra step for every purchase |
 
 ## Homepage and product page
 
@@ -66,11 +66,26 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 | Offers without an available key are left out, and each offer shows its stock | Every offer in the list can really be bought | Show them as sold out: shows more sellers, but adds rows nobody can use |
 | Activation steps are a frontend file, by platform | They are fixed help text, like the labels | A column on `platforms`: editable in the database, but another table change for text that rarely changes |
 
+## Accounts and cart
+
+| Decision | Why | Alternative and trade-off |
+|---|---|---|
+| Only `/api/auth/*` uses the session. The store, `/api/health` and `/api/cart/quote` do not | Visitors who only look around create no session rows, and the health check stays independent of the database | Session on every route: one rule for all, but every request reads and writes the session table |
+| Every POST that uses the session has CSRF protection. Without a valid token or the browser's own "same site" mark, the answer is 419 | Another website cannot sign a visitor in or out | Trust `SameSite=Lax` alone: no token code, but only one layer of protection |
+| Signing in makes a new session id and deletes the old session. Signing out ends the session. On Render the cookie is Secure, HttpOnly and SameSite=Lax | An id that someone knew before sign-in is worthless afterwards | Keep the id: less code, but open to session fixation |
+| 5 sign-in attempts per minute for each email and IP together, and 20 per IP for all emails | A stranger who guesses wrong locks out only themselves, not the owner of the account | Per email only: stops an attack from many addresses, but anyone could lock another person out. Ours does not stop a guesser who has many addresses |
+| After sign-in you return to the page you came from. It travels in the router's state, and only addresses on our own site are allowed | A link cannot send someone to a fake copy of the site after sign-in | A `?next=` address: survives being shared, but anyone can write into it |
+| The cart is in localStorage. It is not merged at sign-in, because it stays in the same browser | Works for guests and in all tabs, with no tables. The server supplies all prices and checks every id and quantity | Cart in the database: follows the user to other devices, but needs guest carts and merging |
+| The cart also remembers the price you saw when adding, only to show "Price changed". It is never sent | The buyer notices a change before paying | Leave it out: less data, but the total could change without a word |
+| Signing out empties the cart | On a shared computer, the next person does not see it | Keep it: handy for one person, but shows their choices to others |
+| A sold-out line stays in the cart, greyed out and outside the total. If fewer keys are left, the quantity goes down with a message | The buyer sees what happened. The number in the header still counts the sold-out line until it is removed | Remove it automatically: a shorter list, but things vanish without a reason |
+| The demo account has a random password that nobody knows. The button is the only way in | No password in the code, and nobody can change the shared account | A public password: works in the normal form too, but would be written down in the repository |
+| Emails are stored in lowercase, and the database refuses anything else | `Jonas@…` and `jonas@…` cannot become two accounts | The `citext` column type: the database compares without case itself, but it is one more extension |
+
 ## Checkout
 
 | Decision | Why | Alternative and trade-off |
 |---|---|---|
-| Cart in the browser, priced by the server | Works for guests, and the browser is never trusted for prices | Cart in the database: follows the user across devices, but needs guest carts and merging |
 | Creating an order reserves its keys for 15 minutes | A buyer cannot lose the key while paying | Assign at payment: no stock held by abandoned orders, but "sold out" can appear at the last moment |
 | Decline or cancel releases the keys at once; "Try again" makes a new order | Stock is never stuck behind a failed payment | Keep the reservation for a retry: safer for that buyer, but blocks others |
 | Unique checkout token per user | A double click returns the first order. A new attempt gets a new token | Disable the button only: simpler, but does not cover retries by the network or a second request |
@@ -106,6 +121,14 @@ The brief says a few features done extensively beat many minimal ones. These are
 - Seller and admin panels
 - Other languages and currencies
 
+## Known limitations
+
+- **Registration shows that an email is already used.** Someone can check whether a person has an account. Hiding it needs a confirmation email. The limit of 5 registrations per minute and IP only slows this down. Sign-in gives the same message for a wrong email and a wrong password, but does not try to hide the small difference in response time.
+- **Emails are not verified.** Anyone can register with an address that is not theirs.
+- **No password reset.** Someone who forgets the password must make a new account.
+
+All three need an email service, which we left out on purpose.
+
 ## Change log
 
 - 2026-12-29: first version, approved with the plan.
@@ -116,3 +139,4 @@ The brief says a few features done extensively beat many minimal ones. These are
 - 2026-12-29 (phase 3): added the "Homepage and product page" section. New: the `link` column on `home_blocks`, the `SEED_CLASS` setting and the `ErrorBoundary` class. No new libraries. Product cards are now links.
 - 2026-12-29 (after phase 3): the code walkthroughs and the 3 questions wait until the project is submitted. `docs/WALKTHROUGH.md` is still updated in every phase.
 - 2026-12-29 (phase 4): added the visitor IP decision, which fixes the rate limit. No new libraries.
+- 2026-12-29 (phase 4): built-in sessions replace Sanctum. Added the "Accounts and cart" and "Known limitations" sections, and the accepted weakness of the rate limit. Cards, price box and offers now have cart buttons. No new libraries.

@@ -123,6 +123,44 @@ export function MonitorIcon(props: IconProps) {
   )
 }
 
+export function CartIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2 3h2.5l2.5 13.5h11.5M5.2 6.5H22l-1.8 6.7H6.4" />
+      <path fill="currentColor" d="M9 20.5a.6.6 0 1 0 0 .1M17 20.5a.6.6 0 1 0 0 .1" />
+    </Icon>
+  )
+}
+
+/** A plus and a cart, for the small "Add to cart" button. */
+export function AddToCartIcon() {
+  return (
+    <span className="flex items-center">
+      <svg viewBox="0 0 12 12" stroke="currentColor" strokeWidth="3.4" aria-hidden="true" className="size-3">
+        <path d="M6 0v12M0 6h12" />
+      </svg>
+      <CartIcon className="size-[18px]" />
+    </span>
+  )
+}
+
+export function UserIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="7" r="5" />
+      <path d="M2.5 22c0-5 4-8.5 9.5-8.5s9.5 3.5 9.5 8.5" />
+    </Icon>
+  )
+}
+
+export function TrashIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 6h19M8 6V2.5h8V6M5 6l1 15.5h12L19 6M10 10.5v6.5M14 10.5v6.5" />
+    </Icon>
+  )
+}
+
 export function StarIcon(props: IconProps) {
   return (
     <Icon {...props}>

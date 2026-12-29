@@ -15,6 +15,9 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
+    /** The shared account behind the "Use demo account" button. No real mailbox has this address. */
+    public const DEMO_EMAIL = 'demo@raktelis.example';
+
     /** @return array<string, string> */
     protected function casts(): array
     {

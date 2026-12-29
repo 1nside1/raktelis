@@ -8,6 +8,7 @@ export type ProductCardData = {
   platform: string
   region: { slug: string; name: string }
   price_cents: number | null // null means sold out
+  offer_id: number | null // the offer with this price
   list_price_cents: number | null // null means no discount
   discount_percent: number | null
 }
@@ -53,4 +54,19 @@ export type OfferData = {
   discount_percent: number | null
   stock: number
   seller: { name: string; rating: number; sales_count: number; is_verified: boolean }
+}
+
+export type User = { name: string; email: string; is_demo: boolean }
+
+/** The cart with current prices, from /cart/quote. */
+export type CartQuote = { lines: CartLineData[]; item_count: number; total_cents: number }
+
+export type CartLineData = {
+  offer_id: number
+  product: { slug: string; title: string; name: string; cover_url: string | null } | null // null: the offer is gone
+  seller: string | null
+  price_cents: number | null // null means sold out
+  quantity: number
+  max_quantity: number // 0 means sold out
+  total_cents: number
 }

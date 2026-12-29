@@ -1,4 +1,5 @@
-import { useParams } from 'react-router'
+import { useEffect } from 'react'
+import { useLocation, useParams } from 'react-router'
 import type { OfferData, ProductDetails } from '../api/types'
 import Container from '../components/layout/Container'
 import Breadcrumbs from '../components/product/Breadcrumbs'
@@ -21,6 +22,13 @@ function ProductContent({ slug }: { slug: string }) {
   const path = `/products/${encodeURIComponent(slug)}`
   const details = useApi<{ data: ProductDetails }>(path)
   const offers = useApi<{ data: OfferData[] }>(`${path}/offers`)
+
+  // "View offers" on a card leads to #offers, but that part exists only after the product has loaded.
+  const loaded = details.data !== null
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (loaded && hash === '#offers') document.getElementById('offers')?.scrollIntoView()
+  }, [loaded, hash])
 
   if (details.notFound) return <NotFoundPage />
 

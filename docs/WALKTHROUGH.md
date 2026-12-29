@@ -174,3 +174,82 @@ The order matters. In [bootstrap/app.php](../backend/bootstrap/app.php), `prepen
 **If the Cloudflare header is missing**, for example locally, Laravel uses the address of the computer that connected to it. Visitors could then share a counter, but nobody could get around the limit.
 
 [RateLimitTest.php](../backend/tests/Feature/RateLimitTest.php) checks all of this except Cloudflare's own 403, which can only be tested on the live site.
+
+### What happens when you sign in
+
+1. **You send the form.** [AuthPage.tsx](../frontend/src/components/auth/AuthPage.tsx) draws both the sign-in and the register page. It calls `signIn('login', form)` from [AuthProvider.tsx](../frontend/src/context/AuthProvider.tsx).
+2. **`postJson` sends it** ([client.ts](../frontend/src/api/client.ts)), together with a token that proves the request comes from our page.
+3. **Three checks run on the server**, in this order: the token, the rate limit, and the rules in [LoginRequest.php](../backend/app/Http/Requests/LoginRequest.php), which also makes the email lowercase.
+4. **[SignIn.php](../backend/app/Services/Account/SignIn.php) compares the password** with the stored hash. A hash cannot be turned back into the password. A wrong email and a wrong password give the same message.
+5. **A new session starts**, and the answer contains only the name, the email and whether it is the demo account ([UserResource.php](../backend/app/Http/Resources/UserResource.php)).
+6. **React updates.** `setUser` changes the header, and you return to the page you came from.
+
+### Sessions and cookies
+
+HTTP forgets you after every request. A **session** is a row in the `sessions` table that says who you are. The browser keeps only its id, in a cookie, and sends it with every request.
+
+| Cookie setting | What it does |
+|---|---|
+| `HttpOnly` | JavaScript cannot read the cookie, so an injected script cannot steal it |
+| `Secure` | Sent only over HTTPS. On in the [Dockerfile](../Dockerfile), off locally, because localhost has no HTTPS |
+| `SameSite=Lax` | Not sent with POST requests that come from other websites |
+
+- **Signing in** makes a new id and deletes the old session (`regenerate(destroy: true)`). If an attacker had planted an id they knew, it is worthless now. That attack is called session fixation.
+- **Signing out** deletes the session on the server (`invalidate()`), so a copied cookie stops working too.
+- **After a reload** React has forgotten everything. `AuthProvider` asks `/api/auth/me` who is signed in.
+
+In [api.php](../backend/routes/api.php), only the `/auth` routes have the `web` middleware, which starts sessions. The store and `/api/health` never touch them.
+
+### CSRF: why a POST needs a token
+
+The browser adds our cookie to requests by itself. Without protection, another website could make your browser send a request to us in your name. This is called CSRF.
+
+1. Laravel puts a random token in the `XSRF-TOKEN` cookie. JavaScript on our page can read this one, but other websites cannot.
+2. `csrfToken()` in `client.ts` copies it into the `X-XSRF-TOKEN` header.
+3. Laravel compares the header with the session. If they differ, the answer is 419 and the controller never runs.
+
+Laravel 13 also accepts a request that the browser itself marks as coming from our own site (`Sec-Fetch-Site: same-origin`). A website cannot fake this header.
+
+Laravel switches this check off during tests. Our CSRF tests in [AuthTest.php](../backend/tests/Feature/AuthTest.php) turn it back on, otherwise they would prove nothing.
+
+### Limits on sign-in
+
+`limitRequests()` in [AppServiceProvider.php](../backend/app/Providers/AppServiceProvider.php) allows 5 attempts per minute for each email **and** IP together. If it counted by email alone, anyone could lock you out by typing wrong passwords for your address. A second limit, 20 per IP, stops one visitor from trying one password on many accounts.
+
+### Back to the page you came from
+
+The "Log in" link puts the current page in the router's `state`. This is not in the address, so nobody can set it with a link. [returnPath.ts](../frontend/src/returnPath.ts) still checks it: `new URL()` works out where the text really leads, and anything outside our site becomes `/`. For example, `//evil.com` looks like a path but leads to another website.
+
+### The demo button
+
+`/api/auth/demo` signs you in to one shared account. [DemoUserSeeder.php](../backend/database/seeders/DemoUserSeeder.php) creates it with a random password that is not saved anywhere, so the button is the only way in. If the account does not exist yet, the server answers 503 and the page shows an error.
+
+### The cart
+
+**Context** lets many components share one value without passing it through every component in between. [CartProvider.tsx](../frontend/src/context/CartProvider.tsx) holds the cart. The header, the cards and the cart page all read it with `useCart()`.
+
+1. **You click "Add to cart".** [AddToCartButton.tsx](../frontend/src/components/cart/AddToCartButton.tsx) calls `add(offerId, price)`. The cart is saved in `localStorage`, which survives a reload.
+2. **The cart page asks for prices.** [useCartQuote.ts](../frontend/src/hooks/useCartQuote.ts) sends only ids and quantities to `/api/cart/quote`, and asks again after every change.
+3. **The server checks them.** [CartQuoteRequest.php](../backend/app/Http/Requests/CartQuoteRequest.php) allows at most 10 offers and 5 keys of each. A negative number, text or a double id gives 422.
+4. **The server calculates.** [CartPricer.php](../backend/app/Services/Checkout/CartPricer.php) reads the price and stock of each offer now and adds up the total in cents.
+5. **React draws the lines.** It compares, but never calculates a total.
+
+| What changed | What you see |
+|---|---|
+| The price | "Price changed from €11.74 to €12.99", because the cart remembers the price you saw |
+| Fewer keys than you want | The quantity goes down, with "Only 3 left" |
+| Sold out | A grey line that is not in the total. You can remove it |
+| The offer was deleted | "This offer no longer exists", also not in the total |
+
+**Signing in keeps the cart**, because it is in the browser and not in the account. Nothing has to be merged. Signing out empties it.
+
+### If someone edits localStorage
+
+`readCart()` in [cart.ts](../frontend/src/context/cart.ts) trusts nothing. Broken text gives an empty cart, and an item with a wrong id, quantity or price is left out. An edited price changes only the "Price changed" message, because it is never sent to the server.
+
+### Two open tabs
+
+- **Reading:** when one tab changes `localStorage`, the browser sends a `storage` event to the other tabs. `CartProvider` listens and reads the cart again, so the header count and the cart page follow.
+- **Writing:** every change starts from `readCart()`, not from what React remembers. Otherwise an old tab could overwrite what you just added in another one. It is the same idea as the quick-click bug in phase 2.
+
+Only the cart follows between tabs. If you sign out in one tab, another tab shows your name until it is reloaded, but the server already treats it as a guest.

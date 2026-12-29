@@ -1,5 +1,7 @@
 import type { OfferData } from '../../api/types'
+import { formatPrice } from '../../format'
 import type { ApiResult } from '../../hooks/useApi'
+import AddToCartButton from '../cart/AddToCartButton'
 import { StarIcon, VerifiedIcon } from '../ui/icons'
 import Price from './Price'
 
@@ -38,7 +40,7 @@ function Offer({ offer }: { offer: OfferData }) {
   const { seller } = offer
 
   return (
-    <li className="flex min-h-[109px] items-center gap-[10px] bg-row p-5">
+    <li className="flex min-h-[109px] items-center gap-[10px] bg-row p-5 max-lg:flex-wrap">
       <span
         aria-hidden="true"
         className="flex size-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-region to-panel font-bold"
@@ -71,6 +73,7 @@ function Offer({ offer }: { offer: OfferData }) {
           {offer.stock === 1 ? 'Only 1 key left' : `${offer.stock} keys in stock`}
         </p>
       </div>
+      <AddToCartButton icon offerId={offer.id} price={offer.price_cents} name={`${seller.name}, ${formatPrice(offer.price_cents)}`} className="lg:ml-5" />
     </li>
   )
 }
