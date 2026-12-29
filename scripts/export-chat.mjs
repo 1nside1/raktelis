@@ -159,8 +159,42 @@ function code(text) {
   return `${fence}${pad}${text}${pad}${fence}`;
 }
 
+const oneLine = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
+
+// Questions put to the user are part of the conversation, so keep them whole.
+function questionList(questions) {
+  return questions.flatMap((q) => [
+    `  - **${oneLine(q.question)}**${q.multiSelect ? ' (several answers allowed)' : ''}`,
+    ...(q.options ?? []).flatMap((o) => [
+      `    - ${oneLine(o.label)}: ${oneLine(o.description)}`,
+      ...(o.preview ? [`      - Preview: ${code(oneLine(o.preview))}`] : []),
+    ]),
+  ]).join('\n');
+}
+
+// Pairs each question with its answer and marks text the user typed instead of
+// picking an option. Returns null if the session has no structured answers.
+function answerList(result) {
+  if (!Array.isArray(result?.questions) || !result.answers) return null;
+  const safe = redactDeep(result);
+  return safe.questions.map((q) => {
+    const given = safe.answers[redact(q.question)];
+    const labels = (q.options ?? []).map((o) => o.label);
+    const answers = (Array.isArray(given) ? given : [given]).map((a) => {
+      if (a === undefined) return '(no answer)';
+      const typed = !labels.includes(a) && (Array.isArray(given) || !q.multiSelect);
+      return typed ? `(typed) ${a}` : a;
+    });
+    const notes = safe.annotations?.[redact(q.question)]?.notes;
+    return [`**${q.question}**`, ...answers, ...(notes ? [`(note) ${notes}`] : [])].join('\n\n');
+  }).join('\n\n');
+}
+
 function toolSummary({ name, input }) {
   const safe = redactDeep(input ?? {});
+  if (name === 'AskUserQuestion' && Array.isArray(safe.questions)) {
+    return `- **Tool: ${name}**\n${questionList(safe.questions)}`;
+  }
   let keys = KEY_INPUTS.filter((k) => safe[k] !== undefined && safe[k] !== '');
   if (!keys.length) keys = Object.keys(safe).slice(0, 3);
   const inputs = keys.map((k) => `${k}: ${code(shorten(safe[k]) || ' ')}`).join(', ');
@@ -204,7 +238,7 @@ function toEntries(row, source, toolNames) {
     // and messages typed while declining a tool call (such as a plan).
     for (const b of Array.isArray(content) ? content : []) {
       if (b.type === 'tool_result' && toolNames.get(b.tool_use_id) === 'AskUserQuestion') {
-        entries.push({ role: 'User (answer to question)', body: quote(redact(blocksToText(b.content))) });
+        entries.push({ role: 'User (answer to question)', body: quote(answerList(row.toolUseResult) ?? redact(blocksToText(b.content))) });
       }
       const declined = b.type === 'tool_result' && b.is_error && blocksToText(b.content).match(DECLINED)?.[1].trim();
       if (declined) entries.push({ role: 'User (declined a tool call)', body: quote(redact(declined)) });

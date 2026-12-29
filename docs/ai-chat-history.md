@@ -103,23 +103,87 @@ In [.gitignore](.gitignore), I kept `.env.example` trackable so you can commit a
 - **Tool: Read** - file_path: `C:\dev\eneba-clone\docs\design\product-mobile.png`
 - **Tool: Read** - file_path: `C:\dev\eneba-clone\scripts\export-chat.mjs`
 - **Tool: Bash** - command: `cat .gitignore; wc docs/ai-chat-history.md; head -c 1500 docs/ai-chat-history.md; git remote -v; for c in php composer node npm docker psql; do echo "== $c"; $c --version 2>&1 | head -1; done`, description: `Check repo config and installed tool versions`
-- **Tool: AskUserQuestion** - questions: `[{"question":"Which language should the app's interface use? The screenshots are all in Lithuanian, but the assignment is written in English.","header":"UI language","multiSelect":false,"options":[{"label":"English only (Recommended)","description":"Same layout, English text. Reviewers of any backgr… (2835 chars)`
+- **Tool: AskUserQuestion**
+  - **Which language should the app's interface use? The screenshots are all in Lithuanian, but the assignment is written in English.**
+    - English only (Recommended): Same layout, English text. Reviewers of any background can follow it, and there is no translation layer to build or explain.
+    - Lithuanian only: Closest to the screenshots. Product names stay in English, as on the real site.
+    - Both, with a switcher: Makes the header's language selector work, but every label and database-driven block title needs two versions.
+  - **How should payment work at checkout?**
+    - Simulated provider (Recommended): Our own fake payment page with success, decline and cancel outcomes. No outside account, reviewers can test every path, and you can explain every line.
+    - Stripe test mode: Stripe's hosted page plus a signed webhook. More realistic, but needs your Stripe account and keys, and webhooks can be delayed while a free Render service wakes up.
+    - Simulated, then Stripe if time: Build behind a small payment interface and add Stripe as a last optional phase. Slightly more abstraction to explain.
+  - **PHP, Composer and Docker were not found on this computer. How do you want to run the Laravel backend locally?**
+    - Native PHP + Composer (Recommended): Install PHP and Composer on Windows and use a separate Neon dev branch as the database. Fast and light; the Docker image is first tested on Render.
+    - Docker Desktop: Runs the same image as production, with local Postgres. Needs WSL 2 and more memory, and file changes can be slower on Windows.
+    - Both: Native PHP for daily work, Docker to check the production image before deploying. Most reliable, most setup.
+  - **What should we use for product covers and Eneba branding? The repository and the deployed site will be public.**
+    - Real covers, own logo (Recommended): Around 60 real games with cover images linked from Steam's public image CDN, Eneba-like colours and layout, a lookalike-free logo and a 'student demo' notice. Covers remain their publishers' property.
+    - Real covers and Eneba logo: Closest visual match. Uses Eneba's trademark on a public site, so a clear 'not affiliated, student demo' notice matters more.
+    - Generated placeholder covers: No third-party artwork at all, but the store will look noticeably less like Eneba.
 
 ### User (answer to question) - 2026-12-29 15:42:32
 
-> Your questions have been answered: "Which language should the app's interface use? The screenshots are all in Lithuanian, but the assignment is written in English."="English only (Recommended)", "How should payment work at checkout?"="Simulated provider (Recommended)", "PHP, Composer and Docker were not found on this computer. How do you want to run the Laravel backend locally?"="Native PHP + Composer (Recommended)", "What should we use for product covers and Eneba branding? The repository and the deployed site will be public."="Real covers, own logo (Recommended)". You can now continue with these answers in mind.
+> **Which language should the app's interface use? The screenshots are all in Lithuanian, but the assignment is written in English.**
+>
+> English only (Recommended)
+>
+> **How should payment work at checkout?**
+>
+> Simulated provider (Recommended)
+>
+> **PHP, Composer and Docker were not found on this computer. How do you want to run the Laravel backend locally?**
+>
+> Native PHP + Composer (Recommended)
+>
+> **What should we use for product covers and Eneba branding? The repository and the deployed site will be public.**
+>
+> Real covers, own logo (Recommended)
 
 ### Claude - 2026-12-29 15:42:40
 
-- **Tool: AskUserQuestion** - questions: `[{"question":"How many of the 7 days are left, counting today?","header":"Time left","multiSelect":false,"options":[{"label":"6-7 days","description":"Full scope: all required parts, plus depth in search and checkout, with a day kept for review."},{"label":"4-5 days","description":"Same required par… (2584 chars)`
+- **Tool: AskUserQuestion**
+  - **How many of the 7 days are left, counting today?**
+    - 6-7 days: Full scope: all required parts, plus depth in search and checkout, with a day kept for review.
+    - 4-5 days: Same required parts, with fewer extras such as discount codes and wishlist.
+    - 2-3 days: Required parts first; search and checkout depth is trimmed to the essentials.
+  - **How well do you know Laravel and React? This decides how many framework features I use, since you must explain the code.**
+    - New to Laravel, know React: Plain controllers and a few service classes, with extra explanation on the backend at each phase.
+    - New to both: Fewest libraries and abstractions, short files, and a walkthrough at the end of each phase.
+    - Know both: Normal framework conventions, with explanations only for the unusual parts.
+    - Know Laravel, new to React: Normal Laravel conventions, with simpler React and extra explanation on the frontend.
+  - **How should people sign in? The design shows an emailed magic link and social buttons, with no password field.**
+    - Email + password (Recommended): Design's look with a password field added. Works without an email service, so reviewers can sign up instantly. Social buttons are left out.
+    - Emailed magic link: Matches the design, but needs an email provider, and a delayed or spam-filtered email would lock a reviewer out of checkout.
+    - Password + Google: Adds one real social login. Needs a Google Cloud project and OAuth settings for both local and deployed URLs.
+  - **Which extras matter to you beyond the required parts? Anything not chosen is left out rather than shown as a dead button.** (several answers allowed)
+    - Discount codes: The code field shown in the cart design. Adds validation and total rules to checkout.
+    - Wishlist: The heart icon on cards and in the header, for signed-in users.
+    - Product reviews: Read-only seeded ratings and reviews on the product page.
+    - Cashback wallet: Credits the cashback shown on cards and lets buyers pay with it. The largest extra: it needs a balance ledger.
 
 ### User (answer to question) - 2026-12-29 15:46:10
 
-> The user answered: "How many of the 7 days are left, counting today?"="6-7 days", "How well do you know Laravel and React? This decides how many framework features I use, since you must explain the code."="New to both", "How should people sign in? The design shows an emailed magic link and social buttons, with no password field."="Email + password (Recommended)", "Which extras matter to you beyond the required parts? Anything not chosen is left out rather than shown as a dead button."="Discount codes only, as the last phase, after everything required is deployed and tested. Until then, don't show the code field.
+> **How many of the 7 days are left, counting today?**
+>
+> 6-7 days
+>
+> **How well do you know Laravel and React? This decides how many framework features I use, since you must explain the code.**
+>
+> New to both
+>
+> **How should people sign in? The design shows an emailed magic link and social buttons, with no password field.**
+>
+> Email + password (Recommended)
+>
+> **Which extras matter to you beyond the required parts? Anything not chosen is left out rather than shown as a dead button.**
+>
+> (typed) Discount codes only, as the last phase, after everything required is deployed and tested. Until then, don't show the code field.
 >
 > Keep it small: percentage or fixed amount, expiry date, minimum order and a usage limit. The server validates the code and calculates the total in integer cents, never below zero. Check the usage limit inside the checkout transaction, so two buyers can't both use the last one. A failed payment must not use up the code.
 >
-> Leave out wishlist, reviews and cashback, and list them in DECISIONS.md as deliberate scope cuts.,Discount codes". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.
+> Leave out wishlist, reviews and cashback, and list them in DECISIONS.md as deliberate scope cuts.
+>
+> Discount codes
 
 ### Claude - 2026-12-29 15:46:14
 
@@ -649,3 +713,43 @@ The staged files are clean. But the export shows no user entry for your seven-fi
 - **Tool: Bash** - command: `grep -n "Composer 2.11.4\|Before I approve" docs/ai-chat-history.md | cut -c1-200 sed -n 335,370p docs/ai-chat-history.md | cut -c1-300 echo ----; f=$(ls ~/.claude/projects/*/48e1d39c*.jsonl); echo "$f" node -e ' const fs=require("fs"); for(const [i,l] of fs.readFileSync(process.argv[1],"utf8").spli… (635 chars)`, description: `Find whether the seven-fix message is in the export and how the session stores it`
 - **Tool: Bash** - command: `cat > "$TEMP/claude/s/763316061599/scratchpad/fix.mjs" <<'EOF' import fs from 'node:fs'; const f = process.argv[2]; let t = fs.readFileSync(f, 'utf8'); const r = (a, b) => { if (t.split(a).length !== 2) throw new Error('not unique: ' + a); t = t.replace(a, () => b); }; r(" // Tool results are left o… (1620 chars)`, description: `Fix the exporter, export again and recheck staged files`
 - **Tool: mcp__ccd_turn__update_plan** - advance: `true`
+
+Your message is now in the export, and the staged list holds only the five planning files. Committing those.
+
+- **Tool: Bash** - command: `git commit -q -F - <<'EOF' Add project plan, decisions and working rules Also export the planning chat and keep the assignment PDF out of git. Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> EOF git log --oneline -2; git show --stat --format= HEAD; git status --short`, description: `Commit the planning documents and show the result`
+- **Tool: mcp__ccd_turn__update_plan** - advance: `true`
+
+The planning documents are committed locally as `50c9b9f`; nothing has been pushed. No PDF, `.env` file or `docs/design` screenshot was staged, and none is tracked in git.
+
+**What's in the commit:** `CLAUDE.md`, `docs/PLAN.md`, `docs/DECISIONS.md`, `docs/ai-chat-history.md` and `.gitignore`. I also searched the chat export for email addresses, connection strings and keys, and found none.
+
+**Exporter bug fixed:** the first export left out your seven-fix message. You typed it while declining the plan, and [scripts/export-chat.mjs](scripts/export-chat.mjs) skipped messages sent that way. I fixed the script and exported again, so the committed chat history includes that message.
+
+The script fix itself is **not committed**, because you asked for only the planning documents. The export stops at this commit request; the next one will pick up the rest.
+
+Should I commit the exporter fix as its own commit?
+
+### User - 2026-12-29 15:59:38
+
+> Commit the fix
+
+### Claude - 2026-12-29 15:59:41
+
+- **Tool: Bash** - command: `git add scripts/export-chat.mjs && git diff --cached --name-status && git commit -q -F - <<'EOF' Include messages typed while declining a tool call in chat export Claude Code stores these as tool results, which the exporter skipped. Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> EOF git log… (333 chars)`, description: `Commit the exporter fix and show the result`
+
+The exporter fix is committed as `a0d52fd`, containing only `scripts/export-chat.mjs`. The working tree is clean, and nothing has been pushed.
+
+Phase 1 is next. It needs the Neon project with `production`, `dev` and `test` branches, the empty public GitHub repo, and the Render account connected to it.
+
+Are those three ready, and should I start phase 1?
+
+### User - 2026-12-29 15:59:56
+
+> Check that the export also includes the multiple-choice questions you asked me, the options, and my full answers, including any text I typed under "Something else". If anything is missing, fix the exporter, export again and commit it.
+
+### Claude - 2026-12-29 15:59:59
+
+- **Tool: mcp__ccd_turn__update_plan** - intro: `I'll compare the exported questions and answers with the raw session, then fix whatever is missing.`, scope: `continuation`, items: `[{"content":"Compare export with raw session","status":"in_progress"},{"content":"Fix the exporter if needed","status":"pending"},{"content":"Export again and verify","status":"pending"},{"content":"Commit","status":"pending"}]`
+- **Tool: Bash** - command: `echo "== in export"; grep -n "AskUserQuestion" docs/ai-chat-history.md | cut -c1-600; grep -n -A8 "answer to question) -" docs/ai-chat-history.md echo "== raw"; node -e ' const fs=require("fs"),p=require("path");const d=process.argv[1]; for(const f of fs.readdirSync(d,{recursive:true}).filter(f=>f.e… (987 chars)`, description: `Compare questions and answers in the export with the raw session data`
+- **Tool: Bash** - command: `cat > "$TEMP/claude/s/763316061599/scratchpad/fix2.mjs" <<'EOF' import fs from 'node:fs'; const f = process.argv[2]; let t = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'); const r = (a, b) => { if (t.split(a).length !== 2) throw new Error('not unique: ' + a); t = t.replace(a, () => b); }; r("fun… (3356 chars)`, description: `Fix the exporter, export again and verify every question, option and answer`
+- **Tool: mcp__ccd_turn__update_plan** - done: `[1]`, start: `2`
