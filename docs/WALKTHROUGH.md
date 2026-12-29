@@ -48,9 +48,9 @@ Tests erase their database, so there are two layers of protection:
 
 The check cannot tell which branch a host belongs to. Swapped strings, or the production string in `TEST_DB_URL`, would pass it. That is why the production string never goes into a local `.env`.
 
-### Known problem
+### A problem found after phase 1
 
-The rate limit does not count correctly on Render yet. The fix is the first task of phase 4 in [PLAN.md](PLAN.md).
+On Render, the rate limit did not count each visitor correctly. The fix is explained at the start of phase 4 below.
 
 ## Phase 2: the store
 
@@ -152,3 +152,25 @@ This works because the router updates the address at the moment of the click, be
 ### Seeding only the homepage
 
 [HomeSeeder.php](../backend/database/seeders/HomeSeeder.php) writes to `home_blocks` and `banners` and nowhere else. `insertOrIgnore` skips a type that is already there, so titles and positions changed in Neon are kept. In Render, `SEED_CLASS=HomeSeeder` tells [start.sh](../docker/start.sh) to run only this seeder.
+
+## Phase 4: accounts, the demo button and the cart
+
+### First: counting each visitor by their real IP address
+
+`throttle:30,1` keeps one counter per IP address, which it gets from `$request->ip()`.
+
+**The problem:** a request reaches us through Cloudflare and Render's proxy. Laravel saw the address of a Cloudflare server instead of the visitor's. Cloudflare has many servers, so one visitor got several counters, and two visitors could share one.
+
+**The fix** is a small middleware, [UseVisitorIp.php](../backend/app/Http/Middleware/UseVisitorIp.php). A middleware is code that runs before the controller.
+
+1. Cloudflare writes the visitor's address in the `CF-Connecting-IP` header.
+2. `UseVisitorIp` deletes the `X-Forwarded-For` header that arrived and puts the address from Cloudflare there instead.
+3. Laravel's own `trustProxies` step reads `X-Forwarded-For`, so `$request->ip()` is now the visitor's address everywhere in the app.
+
+The order matters. In [bootstrap/app.php](../backend/bootstrap/app.php), `prepend` puts our middleware first, before `trustProxies`.
+
+**Why a visitor cannot fake it:** anyone can send `X-Forwarded-For`, so we never use the one that arrives. If a visitor sends `CF-Connecting-IP`, Cloudflare answers with 403 and the request never reaches us.
+
+**If the Cloudflare header is missing**, for example locally, Laravel uses the address of the computer that connected to it. Visitors could then share a counter, but nobody could get around the limit.
+
+[RateLimitTest.php](../backend/tests/Feature/RateLimitTest.php) checks all of this except Cloudflare's own 403, which can only be tested on the live site.

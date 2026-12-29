@@ -27,6 +27,7 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 | `/api/health` makes no database call; `/api/health/db` does | An uptime monitor can call the first without keeping Neon awake | One combined check: simpler, but it wakes the database every time |
 | One endpoint per homepage block | A slow or broken block does not affect the others | One `/home` response: fewer requests, but blocks fail together |
 | Rate limits count in a file cache on the server | Simple, and does not wake the database | Database cache: counts survive a restart, but every limited request queries Neon |
+| The visitor's IP address comes from Cloudflare's `CF-Connecting-IP` header, and the `X-Forwarded-For` that arrives is thrown away | Cloudflare writes this header and answers 403 if a visitor sends it (checked on the live site), so it cannot be faked | The first address in `X-Forwarded-For`: works on any host, but a visitor can write anything there. Our choice depends on Cloudflare being in front: without it, visitors could fake the header, so moving to another host means changing it |
 | Tests have their own `TEST_DB_URL` and stop if it is missing or has the same host as `DB_URL` | Tests erase data, so they must never reach `dev` by mistake | A separate `.env.testing` file: Laravel supports it, but without the file tests would silently use `dev` |
 | Migrations run when the container starts, and a failed migration stops the start | Free Render has no pre-deploy step, and code never runs on outdated tables | Start anyway: the site stays up if Neon is down during a restart, but it could run on the wrong tables |
 | Small `useApi` hook and React Context | Little code, and all of it explainable | TanStack Query: caching and retries, but another library to learn |
@@ -114,3 +115,4 @@ The brief says a few features done extensively beat many minimal ones. These are
 - 2026-12-29 (phase 3): added the `preventLazyLoading` decision.
 - 2026-12-29 (phase 3): added the "Homepage and product page" section. New: the `link` column on `home_blocks`, the `SEED_CLASS` setting and the `ErrorBoundary` class. No new libraries. Product cards are now links.
 - 2026-12-29 (after phase 3): the code walkthroughs and the 3 questions wait until the project is submitted. `docs/WALKTHROUGH.md` is still updated in every phase.
+- 2026-12-29 (phase 4): added the visitor IP decision, which fixes the rate limit. No new libraries.

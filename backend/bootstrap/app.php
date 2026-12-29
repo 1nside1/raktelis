@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\UseVisitorIp;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -11,7 +12,11 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php', // every route in this file starts with /api
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Render puts a proxy in front of the app. Trust its headers, so Laravel knows the request used HTTPS.
+        // Runs before everything else, so the next step reads the visitor's real IP address.
+        $middleware->prepend(UseVisitorIp::class);
+
+        // Render puts a proxy in front of the app. Trust its headers, so Laravel knows the visitor's IP address
+        // and that the request used HTTPS.
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
