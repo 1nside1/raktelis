@@ -40,6 +40,7 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 | The database checks that `price_cents` and `list_price_cents` are above zero | A mistake in any code cannot save a free or negative price | Checks only in PHP: simpler, but the seeder and manual changes in Neon would skip them |
 | A discount is shown only when the list price is higher than the current price, and rounds to at least 1% | Anything else would be a false discount | Always show the list price: more like an advert, but misleading |
 | A store page always takes 4 queries: total, products, platforms, regions. A test checks this | One query per product would get slower with every product on the page | Load the platform of each product separately: less to think about, but 20 products would need over 40 queries |
+| `Model::preventLazyLoading()` is on everywhere except production | Reading a relation that was not loaded with `with()` gives an error locally and in tests, so we find "one query per row" mistakes before a deploy. In production visitors get a slower page instead of an error | Off everywhere: no surprise errors, but slow pages go unnoticed. On in production too: the strictest, but one missed relation breaks a live page. Either way it only reports relations read from a list of 2 or more rows, so tests need at least 2 rows to find a mistake |
 | Unique indexes on slugs, seller names and offers; normal indexes on the filter columns; a partial index on unsold keys; a trigram index on the search text | The unique ones prevent duplicates. The others keep filters, stock counts and search fast as the catalog grows | Fewer indexes: at about 100 products it would be equally fast today |
 | The sort list is a normal `<select>`, styled with the CSS value `base-select` | It looks like the design, and the browser still handles the keyboard and screen readers | Build our own list: the same look in every browser, but much more code. Browsers without `base-select` show their own list, which works the same |
 | Tables are created in the phase that uses them | Every table can be explained together with its code | All tables at once: fewer migrations, but empty tables without code |
@@ -47,7 +48,22 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 | Filter counts follow the other chosen filters | The number shows what you would get by ticking the box | Fixed counts: one simple query per group, but wrong as soon as something is chosen |
 | `react-router` library | Pages, links, Back and the address are its job | Our own router: no library, but more code to write and explain |
 | Metropolis font through `@fontsource/metropolis`, served by our app | Same look as the design, and no requests to Google. License checked on 2026-12-29: the Unlicense (public domain), in the package's `LICENSE` file and in the Fontsource catalog. Free to use and share, no credit needed | System font: nothing to download, but visibly different |
-| Cards have no buttons and are not links until the product page (phase 3) and cart (phase 4) exist | No dead buttons | Disabled buttons: closer to the design, but they do nothing |
+| Product cards link to the product page. They, the price box and the offers get buttons only when the cart exists (phase 4) | No dead buttons | Disabled buttons: closer to the design, but they do nothing |
+
+## Homepage and product page
+
+| Decision | Why | Alternative and trade-off |
+|---|---|---|
+| Titles, order, visibility and "Show all" links come from `home_blocks` | The homepage can be changed in the database, without a deploy. The frontend only knows how each type looks | Fixed in React: simpler, but every change needs a deploy, and the assignment asks for no hardcoded content |
+| `type` is unique, so each block type can appear only once | The type is also the address of the content (`/home/blocks/{type}`), so one row, one service and one address belong together. That is enough for now: the homepage needs five different blocks and none of them twice | Several blocks of one type, such as two rows of banners: more flexible, but each needs its own settings, and the address must use an id instead of the type |
+| Each block has its own small service class with one method, `items()`. `HomeController` lists which class belongs to which type | Each class can be read and changed alone. A new block needs one class, one line in the controller and one line in React | One class with a big `switch`: fewer files, but all blocks change together |
+| A failed block shows a message with "Try again", which reloads only that block. An unknown type is skipped with a warning in the browser console | One broken block or a typing mistake in the database must not hide the rest of the page | One error for the whole page: less code, but a small problem looks like a broken site |
+| `ErrorBoundary` around each block, our only class component | If a block crashes while being drawn, React would otherwise remove the whole page. React offers this only for classes | The `react-error-boundary` library: no class of our own, but a library for about 20 lines |
+| `HomeSeeder` only adds missing blocks, and adds banners only when there are none. `SEED_CLASS=HomeSeeder` in Render runs it alone | Production gets the new rows without touching products, offers or keys, and edits made in the database are kept | Rows in the migration: no setting needed, but content mixes with table changes. The full seeder: also works, but rewrites products and tops up keys |
+| Banners use wide Steam artwork, or our own drawing of the logo's key when there is no image. The page writes the title | Never Eneba's images. Titles stay readable text, and a missing or broken image still looks intended | Finished pictures with text inside: closer to the design, but every text change needs a new picture |
+| A sold-out product keeps its page, without a price, and links to similar products | Links from outside keep working, and the visitor has somewhere to go | Return 404: simpler, but the product still exists and may be back in stock |
+| Offers without an available key are left out, and each offer shows its stock | Every offer in the list can really be bought | Show them as sold out: shows more sellers, but adds rows nobody can use |
+| Activation steps are a frontend file, by platform | They are fixed help text, like the labels | A column on `platforms`: editable in the database, but another table change for text that rarely changes |
 
 ## Checkout
 
@@ -95,3 +111,5 @@ The brief says a few features done extensively beat many minimal ones. These are
 - 2026-12-29 (phase 1): added the file cache, `TEST_DB_URL` and migration-on-start decisions.
 - 2026-12-29 (phase 2): added the "Catalog and store" section, with two new libraries: `react-router` and `@fontsource/metropolis`.
 - 2026-12-29 (phase 2): compared the store with the live site and adjusted sizes, font weights, hover and focus states.
+- 2026-12-29 (phase 3): added the `preventLazyLoading` decision.
+- 2026-12-29 (phase 3): added the "Homepage and product page" section. New: the `link` column on `home_blocks`, the `SEED_CLASS` setting and the `ErrorBoundary` class. No new libraries. Product cards are now links.

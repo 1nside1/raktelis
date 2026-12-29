@@ -10,6 +10,7 @@
 
   --color-brand: #4618ac; /* page background */
   --color-bar: #341281; /* navigation bar */
+  --color-row: #301078; /* every second homepage block, and offers */
   --color-panel: #5825cc; /* filter panel */
   --color-field: #461da3; /* inputs inside the panel */
   --color-chip: #2c0e6c; /* round buttons */
@@ -44,6 +45,32 @@
   /* The page behind an open menu or filter panel should not scroll. */
   html:has(dialog[open]) {
     overflow: hidden;
+  }
+}
+
+/* The parts of the product page. Each part has its own name in ProductPage.tsx. */
+.product-layout {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-areas:
+    'cover title'
+    'price price'
+    'facts facts'
+    'offers offers'
+    'info info';
+  gap: 30px 15px;
+}
+
+@media (width >= 64rem) {
+  .product-layout {
+    grid-template-columns: 225px minmax(0, 1fr) 350px;
+    grid-template-rows: auto 1fr auto auto;
+    grid-template-areas:
+      'cover title price'
+      'cover facts price'
+      'offers offers price'
+      'info info price';
+    gap: 35px 30px;
   }
 }
 

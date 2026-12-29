@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
 
         // All or nothing: an error undoes everything the seeder wrote.
         DB::transaction(function () {
-            $this->call(CatalogSeeder::class);
+            $this->call([CatalogSeeder::class, HomeSeeder::class]);
             $this->checkOneKey();
         });
     }

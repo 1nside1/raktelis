@@ -32,4 +32,21 @@ class Product extends Model
     {
         return $this->belongsTo(Region::class);
     }
+
+    /** @return BelongsTo<Genre, $this> */
+    public function genre(): BelongsTo
+    {
+        return $this->belongsTo(Genre::class);
+    }
+
+    /** The discount at this price. Null unless the list price is really higher. */
+    public function discountPercent(?int $priceCents): ?int
+    {
+        if ($priceCents === null || $this->list_price_cents <= $priceCents) {
+            return null;
+        }
+
+        // Less than half a percent rounds to 0. "-0%" helps nobody, so that is null too.
+        return (int) round(100 - $priceCents * 100 / $this->list_price_cents) ?: null;
+    }
 }

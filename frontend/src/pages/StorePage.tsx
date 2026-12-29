@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { FilterGroup, FilterOptions, ProductPage } from '../api/types'
+import Container from '../components/layout/Container'
 import ProductCard from '../components/product/ProductCard'
 import ActiveFilters from '../components/store/ActiveFilters'
 import FilterPanel from '../components/store/FilterPanel'
@@ -34,7 +35,7 @@ export default function StorePage() {
   const pill = 'flex h-[38px] shrink-0 items-center gap-2 rounded-full bg-chip px-[15px] text-sm font-medium hover:text-accent'
 
   return (
-    <>
+    <Container>
       <h1 className="mb-[27px] text-2xl leading-[30px] font-bold lg:mb-[30px] lg:text-[30px] lg:leading-[38px]">
         Games, Gift Cards & Top-Ups | Best Deals
       </h1>
@@ -94,7 +95,7 @@ export default function StorePage() {
           </div>
         </Drawer>
       )}
-    </>
+    </Container>
   )
 }
 

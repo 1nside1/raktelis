@@ -4,3 +4,10 @@ const euros = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR
 export function formatPrice(cents: number): string {
   return euros.format(cents / 100)
 }
+
+const dates = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+
+/** "2015-04-14" becomes "14 April 2015". */
+export function formatDate(date: string): string {
+  return dates.format(new Date(date))
+}

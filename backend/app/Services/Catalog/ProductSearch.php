@@ -35,6 +35,22 @@ class ProductSearch
     }
 
     /**
+     * The same without sold-out products, with everything a card needs. For the homepage.
+     *
+     * @return Builder<Product>
+     */
+    public function inStock(array $filters = []): Builder
+    {
+        return $this->filter($filters)->whereNotNull('stock.price_cents')->with(['platform', 'region']);
+    }
+
+    /** One product with its current price, or null. */
+    public function find(string $slug): ?Product
+    {
+        return $this->filter([])->with(['platform', 'region', 'genre'])->firstWhere('products.slug', $slug);
+    }
+
+    /**
      * Products that match the filters, each with its current price_cents.
      *
      * @return Builder<Product>

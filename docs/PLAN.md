@@ -50,7 +50,7 @@ All money is stored as integer euro cents.
 | `sellers` | name, rating, sales_count, is_verified |
 | `offers` | product, seller, price_cents, is_active; one per product and seller |
 | `product_keys` | offer, code (encrypted), order_item, reserved_until, sold_at |
-| `home_blocks` | type, title, position, is_active |
+| `home_blocks` | type (unique), title, link (optional, for "Show all"), position, is_active |
 | `banners` | title, subtitle, image_url, link, position |
 | `orders` | public UUID, user, checkout_token (unique per user), status (pending / paid / failed / cancelled), total_cents, expires_at, paid_at |
 | `order_items` | order, offer, quantity, and copies of product name, seller name and unit price |
@@ -190,6 +190,7 @@ The rule: **product keys are only ever encrypted by the app that will decrypt th
 4. **Check** the Render log and the live store, then set `SEED_ON_START=false`.
 
 - **Safe to rerun:** products are matched by slug and unsold stock is topped up. Users, orders and sold keys are never touched, except that the demo user is created if missing.
+- **Only one part:** `SEED_CLASS` chooses one seeder. Phase 3 uses `SEED_CLASS=HomeSeeder`, which leaves products and keys alone. Set it only after the deploy that added it, because an older `start.sh` ignores it and runs everything.
 - **When:** in every phase that adds seed data (2, 3, 4 and 8).
 - **Never change the production `APP_KEY`** after seeding, or existing keys become unreadable. The production database URL never goes into a local `.env`.
 

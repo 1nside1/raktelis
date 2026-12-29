@@ -22,3 +22,35 @@ export type FilterOption = { slug: string; name: string; count: number }
 export type FilterGroup = 'type' | 'platform' | 'genre' | 'region'
 
 export type FilterOptions = Record<FilterGroup, FilterOption[]>
+
+/** One entry of the homepage's block list. The content comes from /home/blocks/{type}. */
+export type HomeBlockInfo = { type: string; title: string; link: string | null }
+
+export type BannerData = {
+  id: number
+  title: string
+  subtitle: string | null
+  image_url: string | null
+  link: string
+}
+
+export type CategoryData = { slug: string; name: string; count: number; link: string }
+
+export type ProductDetails = ProductCardData & {
+  platform_slug: string
+  type: { slug: string; name: string }
+  genre: { slug: string; name: string } | null // gift cards and top-ups have none
+  description: string
+  developer: string | null
+  publisher: string | null
+  release_date: string | null // "2015-04-14"
+}
+
+export type OfferData = {
+  id: number
+  price_cents: number
+  list_price_cents: number | null
+  discount_percent: number | null
+  stock: number
+  seller: { name: string; rating: number; sales_count: number; is_verified: boolean }
+}

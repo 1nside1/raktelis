@@ -7,7 +7,7 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col bg-brand text-white">
       <Header />
-      <main className="mx-auto w-full max-w-[1240px] flex-1 px-5 pt-[30px] pb-10">
+      <main className="flex-1">
         <Outlet />
       </main>
       <Footer />

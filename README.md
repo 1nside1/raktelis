@@ -25,5 +25,7 @@ You need PHP 8.5 with `pdo_pgsql`, Composer, Node 26, and a Neon project with a 
 ## Seed production
 
 1. In Render, set `SEED_ON_START=true` and save. Render deploys again and seeds when the container starts.
-2. Check the log for "CatalogSeeder ... DONE", then open the store.
+2. Check the log for "CatalogSeeder ... DONE" and "HomeSeeder ... DONE", then open the store.
 3. Set `SEED_ON_START=false`.
+
+To fill only the homepage, without touching products and keys, also set `SEED_CLASS=HomeSeeder` in step 1 and remove it in step 3.

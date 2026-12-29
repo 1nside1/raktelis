@@ -107,3 +107,34 @@ This works because the router updates the address at the moment of the click, be
 ### Seed data
 
 [CatalogSeeder.php](../backend/database/seeders/CatalogSeeder.php) writes the catalog from `data/catalog.php`. It uses `upsert`, which updates rows that exist and adds those that do not, so it is safe to run again. On Render it runs only while `SEED_ON_START=true` ([start.sh](../docker/start.sh)).
+
+## Phase 3: the homepage and the product page
+
+### What happens when you open the homepage
+
+1. **React asks which blocks to show.** [HomePage.tsx](../frontend/src/pages/HomePage.tsx) calls `/api/home/blocks`. [HomeController.php](../backend/app/Http/Controllers/HomeController.php) reads the active rows of `home_blocks`, sorted by `position`, and returns type, title and link.
+2. **Each type gets its component.** [HomeBlock.tsx](../frontend/src/components/home/HomeBlock.tsx) looks the type up in the `COMPONENTS` object. A type it does not know is skipped, with a warning in the browser console.
+3. **Each block loads its own content.** For example, `ProductsBlock` calls `/api/home/blocks/deals`. The controller finds `DealsBlock` in its `SERVICES` list, and `app()` creates it together with the `ProductSearch` it needs. Every service has the same method, `items()`, which the `BlockContent` interface requires.
+4. **"Show all" appears only when the list sent a link.** [BlockSection.tsx](../frontend/src/components/home/BlockSection.tsx) draws the frame of every block.
+
+### If something goes wrong
+
+| Problem | Who handles it | What you see |
+|---|---|---|
+| One block's request fails | `failed` from [useApi.ts](../frontend/src/hooks/useApi.ts) | A message in that block, with "Try again" |
+| One block crashes while React draws it | [ErrorBoundary.tsx](../frontend/src/components/ui/ErrorBoundary.tsx) | A message in that block, without a button: the same data would crash again |
+| The block list fails or is empty | `HomePage.tsx` | A message with a link to the store |
+
+"Try again" calls `retry()`, which adds 1 to `attempt`. `useEffect` depends on it, so only this block's request runs again. The other blocks have their own `useApi`, and nothing changes for them.
+
+### The product page
+
+1. The route `/products/:slug` gives [ProductPage.tsx](../frontend/src/pages/ProductPage.tsx) the slug. It makes two requests: the details and the offers. If only the offers fail, the rest of the page still works.
+2. `ProductSearch::find()` uses the same price rule as the store, so both always show the same price.
+3. [ProductOffers.php](../backend/app/Services/Catalog/ProductOffers.php) keeps active offers with an available key, counts those keys as `stock`, and sorts by price.
+4. **An unknown address** gets a 404 from the API. `useApi` tells it apart from other errors with `notFound`, and the page shows the same "Page not found" screen as any wrong address.
+5. **A sold-out product** has `price_cents: null`. [PriceBox.tsx](../frontend/src/components/product/PriceBox.tsx) then shows "Sold out" and a link to similar products.
+
+### Seeding only the homepage
+
+[HomeSeeder.php](../backend/database/seeders/HomeSeeder.php) writes to `home_blocks` and `banners` and nowhere else. `insertOrIgnore` skips a type that is already there, so titles and positions changed in Neon are kept. In Render, `SEED_CLASS=HomeSeeder` tells [start.sh](../docker/start.sh) to run only this seeder.

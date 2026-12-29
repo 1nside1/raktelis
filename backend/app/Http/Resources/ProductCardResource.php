@@ -16,7 +16,7 @@ class ProductCardResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $discount = $this->discountPercent();
+        $discount = $this->discountPercent($this->price_cents);
 
         return [
             'slug' => $this->slug,
@@ -29,16 +29,5 @@ class ProductCardResource extends JsonResource
             'list_price_cents' => $discount ? $this->list_price_cents : null,
             'discount_percent' => $discount,
         ];
-    }
-
-    /** Null unless the list price is really higher than the current price. */
-    private function discountPercent(): ?int
-    {
-        if ($this->price_cents === null || $this->list_price_cents <= $this->price_cents) {
-            return null;
-        }
-
-        // Less than half a percent rounds to 0. "-0%" helps nobody, so that is null too.
-        return (int) round(100 - $this->price_cents * 100 / $this->list_price_cents) ?: null;
     }
 }

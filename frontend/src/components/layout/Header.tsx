@@ -17,7 +17,7 @@ export default function Header() {
           <MenuIcon className="size-6" />
         </button>
 
-        <Link to="/" aria-label="Raktelis, go to the store">
+        <Link to="/" aria-label="Raktelis, go to the homepage">
           <Logo />
         </Link>
 
