@@ -6,6 +6,8 @@ How the code works, phase by phase, in the order things happen.
 
 The page shows one line, "Database: connected". This is everything that happens to produce it.
 
+> This describes the code as it was in phase 1. In phase 2 the store replaced this page, and `useEffect` moved from `App.tsx` to [useApi.ts](../frontend/src/hooks/useApi.ts). The way from React to the database and back is still the same.
+
 ### Going there
 
 1. **React starts.** [main.tsx](../frontend/src/main.tsx) finds the empty `<div id="root">` in `index.html` and puts `<App />` inside it.
@@ -49,3 +51,59 @@ The check cannot tell which branch a host belongs to. Swapped strings, or the pr
 ### Known problem
 
 The rate limit does not count correctly on Render yet. The fix is the first task of phase 4 in [PLAN.md](PLAN.md).
+
+## Phase 2: the store
+
+### What happens when you tick "Steam"
+
+1. **The address changes** to `/store?platform=steam`. The filters are kept in the address and nowhere else, so reload, Back and shared links work.
+2. **React asks the API.** [StorePage.tsx](../frontend/src/pages/StorePage.tsx) passes the address on to `/api/products` and `/api/filters`. [useApi.ts](../frontend/src/hooks/useApi.ts) loads the data, and cancels the old request so that a slow old answer cannot replace a newer one.
+3. **Laravel checks the values.** [ProductListRequest.php](../backend/app/Http/Requests/ProductListRequest.php) answers with status 422 if one is not valid.
+4. **The controller calls a service.** [ProductController.php](../backend/app/Http/Controllers/ProductController.php) has one line per method. [ProductSearch.php](../backend/app/Services/Catalog/ProductSearch.php) finds the products, and [FilterOptions.php](../backend/app/Services/Catalog/FilterOptions.php) counts them for each choice.
+5. **Laravel answers.** [ProductCardResource.php](../backend/app/Http/Resources/ProductCardResource.php) lists exactly which fields leave the server.
+6. **React draws the page.** [ProductCard.tsx](../frontend/src/components/product/ProductCard.tsx) only displays what it gets. It never calculates a price or a discount.
+
+### The tables
+
+- A **product** is one listing: "Elden Ring Steam Key EUROPE".
+- An **offer** is one seller's price for a product.
+- A **product key** is one code that can be sold. It is stored encrypted.
+
+They are created in [one migration](../backend/database/migrations/2026_12_30_000000_create_catalog_tables.php). The database itself refuses prices of zero or less.
+
+### Where the price comes from
+
+The price is not stored on the product. On every request, `ProductSearch` takes the cheapest active offer that has an available key. `available()` in [ProductKey.php](../backend/app/Models/ProductKey.php) is the only rule for "in stock": not sold, and not reserved right now.
+
+Example: seller A asks €10 and seller B €12. When A's last key is sold, only that key changes. The next request skips A's offer and finds €12. If the key is only reserved and the reservation expires, the next request finds €10 again. No scheduled job is needed, because the time is compared on every request.
+
+**Sold out:** a left join keeps products without an available key, with `null` as the price. They come last in both price sorts, and a price filter leaves them out, because comparing with `null` is never true.
+
+A page that is already open shows the old price until it loads again. That is why the server must calculate the price again at checkout, which is built in a later phase.
+
+### Why one page takes 4 queries
+
+`with(['platform', 'region'])` is called eager loading. The queries are: the total count, the products, all their platforms, all their regions.
+
+Without it, Laravel would load each platform and region when `ProductCardResource` reads it. For 20 products that is 20 × 2 + 2 = 42 queries, and each one travels over the network to Neon. This is the N+1 problem.
+
+A test in [ProductListTest.php](../backend/tests/Feature/ProductListTest.php) protects this. It counts the queries for 1 product and for 5: the number must be the same, and it must be 4.
+
+### Filter counts
+
+Each group ignores its own filter. Otherwise, ticking Steam would show 0 next to Xbox Live, although both can be chosen together.
+
+### The quick-click bug
+
+Choosing a sorting and ticking Steam right after it lost the sorting. In [useStoreFilters.ts](../frontend/src/hooks/useStoreFilters.ts), `params` is a copy of the address from the last time React drew the page. The second click came before the redraw, started from the old copy and overwrote the first click. This is called stale state.
+
+Now each change starts from `window.location.search`. Both are needed:
+
+- **`params` is for drawing.** React redraws when it changes, also after Back. React does not watch `window.location`.
+- **`window.location.search` is for changing the filters.** It always has the newest value.
+
+This works because the router updates the address at the moment of the click, before React redraws. That is true while our routes have no `loader`. With a loader, the router waits for the data before it changes the address, so the bug could return.
+
+### Seed data
+
+[CatalogSeeder.php](../backend/database/seeders/CatalogSeeder.php) writes the catalog from `data/catalog.php`. It uses `upsert`, which updates rows that exist and adds those that do not, so it is safe to run again. On Render it runs only while `SEED_ON_START=true` ([start.sh](../docker/start.sh)).

@@ -1716,3 +1716,248 @@ I'll export first, then check the exact staged files before committing.
 
 - **Tool: mcp__ccd_turn__update_plan** - intro: `I'll export the chat, check what's staged, then commit and push phase 2.`, items: `[{"content":"Export the chat, check icon origin","status":"in_progress"},{"content":"Stage and scan for forbidden files and secrets","status":"pending"},{"content":"Commit and push to main","status":"pending"},{"content":"Check the live site","status":"pending"}]`, scope: `continuation`
 - **Tool: Bash** - command: `cd /c/dev/eneba-clone; git branch --show-current; git fetch -q && git status -sb | head -1; node scripts/export-chat.mjs; echo "--- icons"; for f in check check-hover; do echo "$f:"; cat frontend/public/$f.svg; echo; done; echo "--- where check.svg came from"; python - <<'E' import json p='C:/Users/… (870 chars)`, description: `Export the chat and trace where the check icons came from`
+- **Tool: mcp__ccd_turn__update_plan** - advance: `true`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone; python - <<'E' import json,re p='C:/Users/Katolis/.claude/projects/C--dev-eneba-clone/96f08a58-407f-4d96-8d2d-d66fb2388eef.jsonl' for l in open(p,encoding='utf8'): if 'check.svg' not in l: continue d=json.loads(l); c=d.get('message',{}).get('content') if not isinstance(c,list)… (2659 chars)`, description: `Stage the work and scan it for forbidden files and secrets`
+- **Tool: mcp__ccd_turn__update_plan** - advance: `true`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone; git show :docs/ai-chat-history.md | grep -oE '.{0,40}ep-or-have-col.{0,40}' if git show :docs/ai-chat-history.md | grep -E 'ep-[a-z]+-[a-z]+-[a-z0-9]+' | grep -qE 'neon\.tech|ep-[a-z]+-[a-z]+-[a-z0-9]{8}\b'; then echo "STOP: possible real host"; exit 1; fi git ls-files --eol d… (955 chars)`, description: `Rule out the flagged text, then commit and push phase 2`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone; grep -n -i 'onrender\|SEED_ON_START' README.md docs/PLAN.md docker/start.sh render.yaml 2>/dev/null | head -20`, description: `Find the live address and seeding steps`
+
+Pushed. The flagged text was just a public article link (`…sleep-or-have-cold-starts`). Now I need the live address, so I can see whether Render deployed it.
+
+- **Tool: mcp__ccd_turn__update_plan** - advance: `true`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone; U=$(git grep -ohE 'https://[a-z0-9-]+\.onrender\.com' | sort | uniq -c | sort -rn | awk 'NR==1{print $2}'); echo "live: $U"; [ -z "$U" ] && exit 0 for i in $(seq 1 28); do c=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "$U/api/products"); [ "$c" != 404 ] && [ "$c" != 000 ] &… (644 chars)`, description: `Wait for the Render deploy, then check the live endpoints`
+
+The deploy is live, but the production store has no products yet, which is expected before seeding. A quick look at how the live pages render:
+
+- **Tool: mcp__Claude_Browser__browser_batch** - actions: `[{"name":"navigate","input":{"tabId":"seed","url":"https://raktelis.onrender.com/store"}},{"name":"computer","input":{"tabId":"seed","action":"wait","duration":3}},{"name":"computer","input":{"tabId":"seed","action":"screenshot","scale":0.5}},{"name":"navigate","input":{"tabId":"seed","url":"https:/… (484 chars)`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone; git status -sb | head -5; git log --oneline -1; sed -n 20,34p README.md`, description: `Confirm the clean state and read the seeding steps`
+
+Phase 2 is committed and pushed to `main` as `a0a1aba`, and Render has deployed it. **The live store is still empty because production hasn't been seeded yet**, and that step is yours.
+
+## Before the commit
+- **Chat:** exported to [ai-chat-history.md](docs/ai-chat-history.md), up to this commit step. The script removed 8 sensitive values.
+- **Files:** all 54 staged files are text. There is no `.env`, PDF, `docs/design` file or screenshot among them.
+- **Secrets:** none found. I searched for the keys, database addresses and passwords from your local `.env` files, and for common key and token formats. The only `.env` value that turned up is the `localhost` app address. One other match was just part of a public article link.
+- **`check-hover.svg`:** it's our own drawing. I wrote the tick in `check.svg` by hand as one short line while building phase 2, and `check-hover.svg` is the same file in a lighter colour. Nothing in it comes from Eneba.
+
+## Live site
+| Check | Result |
+|---|---|
+| `/api/health` | Pass |
+| `/api/health/db` | Pass: connected |
+| `/api/products` and `/api/filters` | They respond, with 0 products |
+| `/store` | Opens and shows "No products found" |
+| `/nope` | Pass: "Page not found" |
+
+Filters, search, sorting and sold-out products can't be tested live until there are products.
+
+## Seed production
+1. In Render, set `SEED_ON_START` to `true` and save. Render deploys again and fills the store.
+2. Look for "CatalogSeeder ... DONE" in the log, then open the [live store](https://raktelis.onrender.com/store). It should show 109 products.
+3. Set `SEED_ON_START` back to `false`.
+
+This will be the first time the seeding step runs on Render, so send me the log if "DONE" doesn't appear. Don't change `APP_KEY` after this, or the stored product keys become unreadable.
+
+Tell me when it's seeded. I'll run the phase 2 tests on the live site, then we'll do the code walkthrough and your 3 questions. I haven't started phase 3.
+
+### User - 2026-12-29 17:48:52
+
+> Production is seeded: https://raktelis.onrender.com/store shows 109 products, and SEED_ON_START is back to false. Run the phase 2 tests on the live site. Then walk me through the phase 2 code, including the quick-click filter bug: what caused it and how the fix works. Then ask me the 3 questions one at a time.
+
+### Claude - 2026-12-29 17:48:56
+
+- **Tool: mcp__ccd_turn__update_plan** - intro: `I'll test the live site, then walk you through the phase 2 code and ask the first question.`, items: `[{"content":"Run phase 2 tests on the live site","status":"in_progress"},{"content":"Reread the code for the walkthrough","status":"pending"},{"content":"Walk through the code, ask question 1","status":"pending"}]`, scope: `continuation`
+- **Tool: Bash** - command: `cat > "C:/Users/Katolis/AppData/Local/Temp/claude/s/795717262774/scratchpad/live.py" <<'E' import json,urllib.request,urllib.error B='https://raktelis.onrender.com' def get(p): try: r=urllib.request.urlopen(urllib.request.Request(B+p,headers={'Accept':'application/json','User-Agent':'check'}),timeou… (2144 chars)`, description: `Check the live API: totals, sorting, filters, search, sold out`
+- **Tool: mcp__Claude_Browser__browser_batch** - actions: `[{"name":"resize_window","input":{"tabId":"seed","width":1440,"height":1000}},{"name":"navigate","input":{"tabId":"seed","url":"https://raktelis.onrender.com/store"}},{"name":"computer","input":{"tabId":"seed","action":"wait","duration":4}},{"name":"computer","input":{"tabId":"seed","action":"screen… (5528 chars)`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone/backend; for f in database/migrations/2026_12_30_000000_create_catalog_tables.php app/Http/Controllers/ProductController.php app/Http/Requests/ProductListRequest.php app/Services/Catalog/*.php app/Http/Resources/ProductCardResource.php app/Models/Product.php app/Models/ProductK… (356 chars)`, description: `Reread the backend code`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone; for f in frontend/src/App.tsx frontend/src/api/client.ts frontend/src/hooks/*.ts frontend/src/pages/StorePage.tsx frontend/src/components/product/ProductCard.tsx docker/start.sh backend/database/seeders/CatalogSeeder.php; do echo "=== $f"; cat -n $f; done; grep -n 'function ' … (327 chars)`, description: `Reread the frontend code, seeder and test names`
+
+Everything passes on the live site, so phase 2 is live and working.
+
+## Live test results
+
+| Test | Result |
+|---|---|
+| Health and database check | Pass |
+| Products | Pass: 109, none repeated across pages |
+| Filters with sorting | Pass: Games + Steam gives 60, cheapest first |
+| Two quick filter clicks | Pass on desktop and phone: both are kept |
+| Reload and Back | Pass: reload keeps everything, Back undoes one step |
+| Search "red dea" | Pass: 3 products |
+| Sold out | Pass: 3, last in both price sorts, none with a price range |
+| Invalid filters | Pass: rejected with status 422 |
+| `/nope` | Pass |
+| Phone width (390px) | Pass: no sideways scrolling |
+
+## What happens when you tick "Steam"
+
+1. The address becomes `/store?platform=steam`.
+2. React sees the new address and asks the API for `/products?platform=steam` and `/filters?platform=steam`.
+3. Laravel checks the values, builds a database query and returns JSON.
+4. React draws the cards and the new filter counts.
+
+The filters are stored **in the address**, not in a separate variable. That is why reload, Back and shared links work.
+
+## Backend
+
+**[Tables](backend/database/migrations/2026_12_30_000000_create_catalog_tables.php).** A *product* is a listing, such as "Elden Ring Steam Key EUROPE". An *offer* is one seller's price for it. A *product key* is one code that can be sold. The database itself refuses prices of zero or less.
+
+**[Routes](backend/routes/api.php) → [controller](backend/app/Http/Controllers/ProductController.php).** Each controller method is one line. The checking happens before it, in [ProductListRequest](backend/app/Http/Requests/ProductListRequest.php), and the work is done in a service.
+
+**[ProductSearch](backend/app/Services/Catalog/ProductSearch.php)** is the most important file:
+- **Price (line 45):** the cheapest active offer that has an available key. It is worked out on every request and never stored on the product, so it can't become outdated.
+- **Sold out (line 53):** a `left join` keeps products that have no available key. Their price is `null`.
+- **Sorting (line 27):** `nulls last` puts those products at the end.
+- **Query count (line 23):** `with(['platform', 'region'])` loads all platforms in one query and all regions in another, instead of one query per card.
+
+**[ProductKey::available()](backend/app/Models/ProductKey.php)** is the only place that defines "in stock": not sold and not reserved right now.
+
+**[FilterOptions](backend/app/Services/Catalog/FilterOptions.php)** counts products for each choice. Each group ignores its own filter. Otherwise, ticking Steam would show 0 next to Xbox.
+
+**[ProductCardResource](backend/app/Http/Resources/ProductCardResource.php)** lists exactly which fields leave the server.
+
+**[CatalogSeeder](backend/database/seeders/CatalogSeeder.php)** uses `upsert`: it updates rows that exist and adds those that don't. That is why it's safe to run twice.
+
+## Frontend
+
+- **[App.tsx](frontend/src/App.tsx)** decides which page belongs to which address.
+- **[StorePage.tsx](frontend/src/pages/StorePage.tsx)** puts the store together: filters, sorting, cards and pages.
+- **[useApi.ts](frontend/src/hooks/useApi.ts)** loads data when the path changes. It cancels the old request, so a slow old answer can't replace a newer one.
+- **[ProductCard.tsx](frontend/src/components/product/ProductCard.tsx)** only displays what the server sent. It never calculates a price or a discount.
+
+## The quick-click bug
+
+**What happened:** choosing "Price: Low to High" and ticking Steam right after lost the sorting.
+
+**Cause:** `params` holds the filters from the last time React *drew* the page. React doesn't redraw at the exact moment you click:
+
+| Moment | Address | `params` |
+|---|---|---|
+| Click on sorting | `?sort=price_asc` | still empty |
+| Click on Steam, before the redraw | `?platform=steam` | still empty |
+
+The second click copied the old, empty `params`, added Steam and overwrote the address. This is called *stale state*: code working from an old copy.
+
+**Fix**, in [useStoreFilters.ts](frontend/src/hooks/useStoreFilters.ts:8):
+
+```ts
+function currentParams() {
+  return new URLSearchParams(window.location.search)
+}
+```
+
+`setFilters` and `toggle` now start from the real address, which already contains the first click. `params` is still used for *drawing*, because it makes React redraw when the address changes. In short: draw from `params`, change from the current address.
+
+## Question 1 of 3
+
+Answer in your own words; it doesn't have to be perfect. I'll respond before asking the next one.
+
+**A product has two active offers: seller A for €10 and seller B for €12. Seller A's last key has just been sold. What price does the store show now, and how does the code arrive at it without anyone updating the product?**
+
+### User - 2026-12-29 17:51:43
+
+>
+>
+> <pasted_content id="1600">
+> The store shows €12, as long as seller B still has an available key.
+>
+> The price isn't stored on the product, so nobody has to update it. When A's last key is sold, only that key changes: its sold_at is filled in. On the next request, ProductSearch looks for the cheapest active offer that has an available key. ProductKey::available() means not sold and not reserved right now. A's offer is still active, but it has no such key, so it is skipped. B's €12 is the lowest price left, ProductCardResource sends it, and ProductCard only displays it.
+>
+> If B had no keys either, the left join would still keep the product in the list, but with a null price. It would show "Sold out" and come last when sorting by price.
+>
+> The same happens when A's last key is only reserved: the price goes up to €12, and returns to €10 if the reservation expires without payment. No scheduled job is needed, because the time is compared on every request.
+>
+> A page that is already open still shows €10 until it loads the data again. So checkout must recalculate the price on the server.
+>
+> Correct anything I got wrong, then ask question 2.
+> </pasted_content id="1600">
+>
+
+### Claude - 2026-12-29 17:51:48
+
+Nothing to correct: your answer is right, including the reservation case and the already open page. Two small additions:
+
+- **Discount:** it changes along with the price. `ProductCardResource` works it out from the current price, so with a €20 list price the card goes from -50% to -40%.
+- **Sold-out position:** they come last only in the two price sorts. With "Most popular" or "Newest", a sold-out product keeps its normal place.
+
+Your last point, recalculating the price at checkout, isn't built yet. It belongs to the cart and checkout phases, and it follows our rule that the server decides prices.
+
+## Question 2 of 3
+
+**In `useStoreFilters.ts`, the fix reads the filters from `window.location.search` when you click. But the checkboxes and the API requests still use `params` from `useSearchParams()`. Why do we need both? What would go wrong if we used only `params`, and what would go wrong if we used only `window.location.search`?**
+
+### User - 2026-12-29 17:52:04
+
+>
+>
+> <pasted_content id="1600">
+> We need both because they do different jobs: params is for drawing the page, and window.location.search is for changing the filters.
+>
+> Only params: the quick-click bug would come back. params is a copy from the last time React drew the page. If I click twice before React redraws, the second click starts from the old copy and overwrites the first one.
+>
+> Only window.location.search: the address would always be correct, but React doesn't watch it. It is a normal browser value, not React state, so a change to it doesn't cause a redraw by itself. After a click or the Back button, the address could change while the checkboxes and products stay the same. useSearchParams subscribes the component to address changes, so React redraws, the checkboxes update, and useApi sees a new path and loads new data.
+>
+> It also keeps one drawing consistent: the checkboxes and the API request use the same params, so they can't show different filters.
+>
+> So the address is the single source of truth. params is React's copy of it for drawing, and a click reads the address directly because it needs the newest value.
+>
+> One question: this works because the router updates window.location immediately when we navigate, before React redraws. Is that right?
+>
+> Correct anything I got wrong, then ask question 3.
+> </pasted_content id="1600">
+>
+
+### Claude - 2026-12-29 17:52:09
+
+Your question depends on how our version of React Router behaves, so I'm checking that instead of answering from memory.
+
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone/frontend/node_modules/react-router; grep '"version"' package.json; F=$(grep -lE 'function completeNavigation|completeNavigation\(location' -r dist/development --include=*.mjs | head -1); echo $F; grep -nE 'async function startNavigation|function completeNavigation|async functio… (645 chars)`, description: `Read when React Router updates the address`
+- **Tool: mcp__Claude_Browser__browser_batch** - actions: `[{"name":"navigate","input":{"tabId":"seed","url":"https://raktelis.onrender.com/store"}},{"name":"computer","input":{"tabId":"seed","action":"wait","duration":4}},{"name":"javascript_tool","input":{"tabId":"seed","action":"javascript_exec","text":"const box=document.querySelectorAll('input[type=che… (600 chars)`
+
+The live test confirms it for our store. One more look at the source, to see whether that's always true.
+
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone/frontend/node_modules/react-router/dist; F=$(grep -rlE 'completeNavigation' --include=*.js --include=*.mjs . | grep -i development | xargs ls -S | head -3); echo "$F"; F=$(echo "$F" | head -1); grep -nE 'startNavigation\(|completeNavigation\(|handleLoaders\(|history\.push\(|cal… (473 chars)`, description: `Check the order of steps in the router's source`
+
+Yes, that's right for our store, and the rest of your answer is correct too.
+
+I tested it on the live site by ticking a filter with code and looking immediately afterwards:
+
+| Moment | Address | Page |
+|---|---|---|
+| Right after the click | `?type=game` | Not redrawn yet |
+| 1.5 seconds later | `?type=game` | Redrawn |
+
+**One limit:** it's not true for every React Router app. A route can have a `loader`, a function that fetches data *before* the page is shown. The router then changes the address only after the loader finishes, so two quick clicks could lose the first one again. I checked the router's code, and our routes have no loaders. We load data in `useApi`, after the address has changed. If we ever add loaders, this fix needs another look.
+
+## Question 3 of 3
+
+**The store shows 20 products per page, each with its platform and region name. In `ProductSearch.php`, what does `with(['platform', 'region'])` do? About how many database queries would one page take without it, and how do we make sure nobody breaks this by accident later?**
+
+### User - 2026-12-29 17:52:49
+
+>
+>
+> <pasted_content id="1600">
+> with(['platform', 'region']) is eager loading. Laravel first loads the 20 products, then all their platforms in one query and all their regions in another, using "where id in (...)". It then attaches each platform and region to its product.
+>
+> With it, a page takes 4 queries: the total count for pagination, the products, the platforms and the regions.
+>
+> Without it, Laravel would load each relation only when ProductCardResource reads it. That is 2 queries for every product: 20 × 2 = 40, plus the count and the products, so about 42. It wouldn't help that many products share the same platform, because each product loads its own. This is the N+1 problem. It matters even more here, because every query travels over the network to Neon.
+>
+> What protects it is the test that compares 1 product with 5: the number of queries must stay the same. If someone removes with(), or adds a new relation to the card without loading it, the count grows with the products and the test fails.
+>
+> One question: should we also turn on Model::preventLazyLoading() outside production, so that other pages are protected too? What is the trade-off?
+>
+> Correct anything I got wrong. Then update docs/WALKTHROUGH.md, export the chat, check for secrets, commit and push. Don't start phase 3 yet.
+> </pasted_content id="1600">
+>
+
+### Claude - 2026-12-29 17:52:53
+
+- **Tool: mcp__ccd_turn__update_plan** - intro: `I'll check your answer against the code, update the walkthrough, then export, scan, commit and push.`, items: `[{"content":"Check the answer and lazy loading behaviour","status":"in_progress"},{"content":"Update docs/WALKTHROUGH.md","status":"pending"},{"content":"Export the chat and scan for secrets","status":"pending"},{"content":"Commit, push and check the live site","status":"pending"}]`, scope: `continuation`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone; git status -sb; sed -n 98,124p backend/tests/Feature/ProductListTest.php; echo ==== PROVIDER; cat backend/app/Providers/AppServiceProvider.php; echo ==== LARAVEL; grep -rn -B3 -A6 'preventsLazyLoading' backend/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Builder.p… (569 chars)`, description: `Read the query test, Laravel's lazy loading code and the walkthrough`
+
+Your answer checks out against the code. Now I'm adding phase 2 to the walkthrough. Phase 1 there describes a page that the store has since replaced, so I'll note that too.
+
+- **Tool: mcp__ccd_turn__update_plan** - advance: `true`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone python - <<'E' p='docs/WALKTHROUGH.md'; s=open(p,encoding='utf8').read().rstrip('\n') a='The page shows one line, "Database: connected". This is everything that happens to produce it.\n' assert s.count(a)==1 s=s.replace(a,a+'\n> This describes the code as it was in phase 1. In … (7271 chars)`, description: `Write the phase 2 walkthrough, export the chat, stage and scan`
