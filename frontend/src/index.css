@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+
+/* Colours taken from the design. Each one becomes classes such as bg-brand and text-brand. */
+@theme {
+  --color-brand: #4618ac;
+  --color-ink: #150733;
+}

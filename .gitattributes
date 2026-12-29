@@ -1,0 +1,2 @@
+# Scripts run on Linux in Docker, so they need Linux line endings even when edited on Windows.
+*.sh text eol=lf

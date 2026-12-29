@@ -1,0 +1,23 @@
+# Raktelis
+
+A game key marketplace in the style of Eneba, built as an internship assignment.
+Student demo, not affiliated with Eneba.
+
+**Stack:** React, TypeScript, Vite and Tailwind (`frontend/`), Laravel 13 REST API on PHP 8.5 (`backend/`), Neon Postgres, one Docker service on Render.
+
+The plan is in [docs/PLAN.md](docs/PLAN.md), the reasons behind it in [docs/DECISIONS.md](docs/DECISIONS.md), and the AI chat history in [docs/ai-chat-history.md](docs/ai-chat-history.md).
+
+## Run it locally
+
+You need PHP 8.5 with `pdo_pgsql`, Composer, Node 26, and a Neon project with a `dev` and a `test` branch.
+
+1. In `backend/`: run `composer install` and copy `.env.example` to `.env`.
+2. Run `php artisan key:generate`, then fill in `DB_URL` and `TEST_DB_URL` in `.env`.
+3. Run `php artisan migrate`, then `php artisan serve`.
+4. In a second terminal, in `frontend/`: run `npm install`, then `npm run dev`.
+5. Open http://localhost:5173.
+
+## Checks
+
+- `backend/`: `php artisan test`. This erases the `test` branch, and stops if `TEST_DB_URL` is missing or has the same host as `DB_URL`.
+- `frontend/`: `npm run lint` and `npm run build`.

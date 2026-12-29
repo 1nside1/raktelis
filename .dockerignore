@@ -1,0 +1,12 @@
+# Files that must not be copied into the Docker image
+.git
+.claude
+docs
+scripts
+**/.env
+**/.env.*
+**/node_modules
+**/vendor
+frontend/dist
+backend/bootstrap/cache/*.php
+backend/storage/logs/*.log

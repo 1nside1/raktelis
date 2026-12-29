@@ -26,6 +26,9 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 | Production is seeded inside Render | Product keys are encrypted with `APP_KEY`, so the app that decrypts them must also encrypt them | Seeding from a PC: no redeploy, but the production key and database URL would sit on that PC |
 | `/api/health` makes no database call; `/api/health/db` does | An uptime monitor can call the first without keeping Neon awake | One combined check: simpler, but it wakes the database every time |
 | One endpoint per homepage block | A slow or broken block does not affect the others | One `/home` response: fewer requests, but blocks fail together |
+| Rate limits count in a file cache on the server | Simple, and does not wake the database | Database cache: counts survive a restart, but every limited request queries Neon |
+| Tests have their own `TEST_DB_URL` and stop if it is missing or has the same host as `DB_URL` | Tests erase data, so they must never reach `dev` by mistake | A separate `.env.testing` file: Laravel supports it, but without the file tests would silently use `dev` |
+| Migrations run when the container starts, and a failed migration stops the start | Free Render has no pre-deploy step, and code never runs on outdated tables | Start anyway: the site stays up if Neon is down during a restart, but it could run on the wrong tables |
 | Small `useApi` hook and React Context | Little code, and all of it explainable | TanStack Query: caching and retries, but another library to learn |
 
 ## Checkout
@@ -71,3 +74,4 @@ The brief says a few features done extensively beat many minimal ones. These are
 ## Change log
 
 - 2026-12-29: first version, approved with the plan.
+- 2026-12-29 (phase 1): added the file cache, `TEST_DB_URL` and migration-on-start decisions.
