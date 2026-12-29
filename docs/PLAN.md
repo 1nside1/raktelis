@@ -165,7 +165,7 @@ Every phase ends the same way:
 | # | Day | Result | How you test it |
 |---|---|---|---|
 | 1 | 1 | Both projects, Neon branches, Docker, **empty app live on Render** | The public URL shows a plain React page; `/api/health` works without the database; `/api/health/db` reports it connected; `pg_trgm` is enabled |
-| 2 | 1-2 | Tables, seed data, header/footer, product card, store | Combine filters and sorting, reload, press Back, search a partial name, check mobile width |
+| 2 | 1-2 | Tables, seed data, header/footer, product card, store, "Page not found" screen with a link back to the store | Combine filters and sorting, reload, press Back, search a partial name, check mobile width; open `/nope`, see "Page not found" and follow its link to the store |
 | 3 | 3 | Homepage and product page | Change a block's title or order in Neon and refresh; compare offers; break a cover URL and see the fallback |
 | 4 | 3-4 | **First: the rate limit fix below.** Then accounts, demo button, cart | Fill the cart as a guest, go to checkout, sign in, and the cart is still there |
 | 5 | 4-5 | Checkout: reservation, payment, keys, order history | Try success, decline and cancel, each followed by "Try again"; see stock return; ask for 6 of one item; see an unpaid order become "Expired"; double-click both buttons; open another user's order and get 404 |
