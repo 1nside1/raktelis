@@ -9,3 +9,6 @@ vendor/
 
 # Design references
 docs/design/
+
+# Assignment brief (not ours to publish)
+docs/*.pdf
