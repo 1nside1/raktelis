@@ -2586,3 +2586,69 @@ Everything passes, with a clean console. Now staging and the safety checks befor
 
 - **Tool: Bash** - command: `sed -n 1,75p frontend/src/components/home/BannerBlock.tsx; node scripts/export-chat.mjs && git add -A 2>/dev/null; git status --short echo "--- forbidden files:"; git diff --cached --name-only | grep -iE '(^|/)\.env($|\.)|\.pdf$|docs/design|\.(png|jpe?g|webp|gif|avif|zip|pem|key|log)$' || echo none … (1755 chars)`, description: `Export the chat, stage everything and scan for forbidden files and secrets`
 - **Tool: mcp__ccd_turn__update_plan** - advance: `true`
+
+All clean. Committing and pushing.
+
+- **Tool: Bash** - command: `git commit -q -F - <<'E' Add phase 3: homepage blocks and the product page - Homepage blocks come from the database, each with its own service and endpoint - Product page with offers sorted by price, sold-out state and "Page not found" - HomeSeeder and SEED_CLASS, so production gets the blocks witho… (546 chars)`, description: `Commit phase 3 and push it to main`
+- **Tool: mcp__Claude_Browser__resize_window** - tabId: `tab-1`, preset: `desktop`
+- **Tool: mcp__Claude_Browser__resize_window** - tabId: `seed`, preset: `desktop`
+
+All six checks pass at 1440px and 390px, after I fixed one bug. Phase 3 is committed and pushed to `main` (`be6af6c`), which starts the Render deploy. I haven't checked the live site yet, and I haven't started phase 4.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Homepage | **Pass.** All 5 blocks load, and the banners, arrows and "Show all" links work. The product cards I opened led to the right pages. |
+| 2 | Block order | **Pass.** After the swap on `dev`, "Biggest discounts" came first. I restored the original order and confirmed it. |
+| 3 | Product page | **Pass.** Offers are sorted and the top price matches the cheapest one. I also checked this through the API for all 109 products. |
+| 4 | Sold out and unknown product | **Pass.** They show "Sold out" and "Page not found". |
+| 5 | Store | **Pass.** Filters, sorting, search, pages and Back all work. |
+| 6 | Console, images, scrolling | **Failed at first, passes now.** There are no broken images and no sideways scrolling. |
+
+- **The bug:** leaving the homepage could sometimes log an error from the carousel, because it measured a row that was already gone. Nothing visible broke. The fix is one line in [Carousel.tsx](frontend/src/components/home/Carousel.tsx). When I forced that timing, the old code gave 3 errors and the fixed code gave none.
+- **On phones:** the carousel arrows are hidden because the products are in a list, and the four banners sit side by side instead of changing.
+- **Expected console message:** the browser itself logs a 404 when you open an unknown product such as `/products/nope`.
+
+All 47 backend tests, lint and the build pass. I found no `.env`, PDF, `docs/design` file, Eneba image or secret in the commit.
+
+**Next, in Render:** the live homepage has no blocks until you add them, so it only shows a message with a link to the store.
+1. When the deploy has finished, set `SEED_CLASS=HomeSeeder` and `SEED_ON_START=true`. Leave `APP_KEY` as it is.
+2. When the service has restarted, check that the homepage shows its blocks.
+3. Set `SEED_ON_START=false` and remove `SEED_CLASS`.
+
+Tell me when that's done, and I'll check the live site, then walk you through the code and ask the 3 questions.
+
+### User - 2026-12-29 18:43:27
+
+> Production is seeded with HomeSeeder and https://raktelis.onrender.com shows the homepage blocks. SEED_ON_START is back to false and SEED_CLASS is removed. Run the phase 3 tests on the live site, and check that there are still 109 products.
+>
+> I'm postponing the code walkthroughs and the 3 questions until after I submit the project. Update CLAUDE.md: don't do them at the end of each phase, but keep docs/WALKTHROUGH.md up to date in simple language so I can study from it. Export the chat, check for secrets, commit and push. Don't start phase 4.
+
+### Claude - 2026-12-29 18:43:31
+
+- **Tool: mcp__ccd_turn__update_plan** - intro: `I'll test phase 3 on the live site, then update CLAUDE.md and the walkthrough, and push.`, scope: `continuation`, items: `[{"content":"Test the live API and product count","status":"in_progress"},{"content":"Test the live site in the browser","status":"pending"},{"content":"Update CLAUDE.md and the walkthrough","status":"pending"},{"content":"Export chat, check secrets, commit, push","status":"pending"}]`
+- **Tool: Bash** - command: `grep -rn -i "throttle\|perMinute" backend/app backend/routes backend/bootstrap | head; B=https://raktelis.onrender.com for p in /api/health /api/health/db; do curl -s -m 60 -w " [%{http_code} %{time_total}s]\n" $B$p; done curl -s -D - -o /dev/null $B/api/home | grep -iE "^HTTP|ratelimit" grep -rniE … (473 chars)`, description: `Check live health, rate limit and walkthrough mentions`
+- **Tool: Read** - file_path: `C:\dev\eneba-clone\docs\WALKTHROUGH.md`
+- **Tool: mcp__memory__memory_list**
+
+Health is fine live. Now the plan's phase 3 test list, plus a read-only API check of every live product.
+
+- **Tool: Bash** - command: `cat CLAUDE.md | sed -n 9,24p; sed -n 85,135p docs/PLAN.md; echo ======; sed -n 150,225p docs/PLAN.md; tail -40 docs/DECISIONS.md`, description: `Read the plan's phase tests and working rules`
+- **Tool: Bash** - command: `cat > "C:/Users/Katolis/AppData/Local/Temp/claude/s/605946422047/scratchpad/live.py" <<'E' import json,time,urllib.request,urllib.error from concurrent.futures import ThreadPoolExecutor B='https://raktelis.onrender.com' def raw(p): for i in range(2): try: r=urllib.request.urlopen(urllib.request.Requ… (2069 chars)`, description: `Check live blocks, product count, prices and offers (read-only)`
+- **Tool: mcp__Claude_Browser__browser_batch** - actions: `[{"name":"resize_window","input":{"tabId":"tab-1","width":1440,"height":900}},{"name":"navigate","input":{"tabId":"tab-1","url":"https://raktelis.onrender.com/"}},{"name":"computer","input":{"tabId":"tab-1","action":"wait","duration":6}},{"name":"computer","input":{"tabId":"tab-1","action":"screensh… (318 chars)`
+
+The live API is fully correct, with 109 products. Now the live pages in the browser, while I update the docs.
+
+- **Tool: mcp__Claude_Browser__browser_batch** - actions: `[{"name":"javascript_tool","input":{"tabId":"tab-1","action":"javascript_exec","text":"window.sleep=ms=>new Promise(r=>setTimeout(r,ms)); window.until=async(f,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){const v=f();if(v)return v;await sleep(80)}return null}; window.scan=async()=>{for(const … (3851 chars)`
+- **Tool: Bash** - command: `python - <<'E' def sub(p,pairs): s=open(p,encoding='utf8',newline='').read(); nl='\r\n' if '\r\n' in s else '\n' for a,b in pairs: a,b=a.replace('\n',nl),b.replace('\n',nl); assert s.count(a)==1,(p,a); s=s.replace(a,b) open(p,'w',encoding='utf8',newline='').write(s) sub('CLAUDE.md',[("- Every phase … (2999 chars)`, description: `Update the working rules and the walkthrough`
+- **Tool: mcp__ccd_turn__update_plan** - advance: `true`
+
+Live bundle is the one I tested. One result is unclear: after hovering, Elden Ring had only started to widen. I'll recheck that, plus the live site on a phone width and the store.
+
+- **Tool: mcp__Claude_Browser__browser_batch** - actions: `[{"name":"navigate","input":{"tabId":"tab-1","url":"https://raktelis.onrender.com/"}},{"name":"computer","input":{"tabId":"tab-1","action":"wait","duration":4}},{"name":"computer","input":{"tabId":"tab-1","action":"hover","coordinate":[1085,260]}},{"name":"computer","input":{"tabId":"tab-1","action"… (2985 chars)`
+- **Tool: Bash** - command: `python - <<'E' def sub(p,a,b): s=open(p,encoding='utf8',newline='').read(); nl='\r\n' if '\r\n' in s else '\n' a,b=a.replace('\n',nl),b.replace('\n',nl); assert s.count(a)==1,(p,a); open(p,'w',encoding='utf8',newline='').write(s.replace(a,b)) sub('docs/PLAN.md',' - End each phase with checks, a code… (1030 chars)`, description: `Record the changed way of working in the docs`
+- **Tool: mcp__ccd_turn__update_plan** - advance: `true`
+
+Everything passes live. The two console lines are the expected 404s from `/products/nope`. Now the export, checks and push.
+
+- **Tool: Bash** - command: `node scripts/export-chat.mjs && git add CLAUDE.md docs/DECISIONS.md docs/PLAN.md docs/WALKTHROUGH.md docs/ai-chat-history.md 2>/dev/null; git status --short git diff --cached --name-only | grep -iE '(^|/)\.env($|\.)|\.pdf$|docs/design|\.(png|jpe?g|webp|gif)$' || echo "no forbidden files" python - <<… (1612 chars)`, description: `Export the chat, scan staged text for secrets, commit and push if clean`
+- **Tool: mcp__ccd_turn__update_plan** - advance: `true`

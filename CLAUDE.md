@@ -8,11 +8,12 @@ An Eneba-style game key marketplace, built for an internship assignment. Read `d
 
 - Work on one phase at a time. Start the next only when the user says so.
 - Every phase ends in this order:
-  1. Run the checks; the user tests locally.
+  1. Run the checks and update `docs/WALKTHROUGH.md`; the user tests locally.
   2. Export the chat with `node scripts/export-chat.mjs`.
   3. Commit and push when the user says so. Render deploys.
   4. Check the live site: `/api/health`, `/api/health/db`, this phase's tests, and a quick pass over earlier phases.
-  5. Walk the user through the code, then ask 3 questions about it.
+- Do not walk the user through the code or ask the 3 questions at the end of a phase. Both wait until the project is submitted.
+- Keep `docs/WALKTHROUGH.md` up to date in simple language. The user studies the code from it.
 - The user is new to Laravel and React and must be able to explain all of the code. Prefer simple, short code over clever code.
 - Ask before adding a library or changing a decision. Record changes in `docs/DECISIONS.md`.
 - Commit only when the user asks.

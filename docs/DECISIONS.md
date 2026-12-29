@@ -113,3 +113,4 @@ The brief says a few features done extensively beat many minimal ones. These are
 - 2026-12-29 (phase 2): compared the store with the live site and adjusted sizes, font weights, hover and focus states.
 - 2026-12-29 (phase 3): added the `preventLazyLoading` decision.
 - 2026-12-29 (phase 3): added the "Homepage and product page" section. New: the `link` column on `home_blocks`, the `SEED_CLASS` setting and the `ErrorBoundary` class. No new libraries. Product cards are now links.
+- 2026-12-29 (after phase 3): the code walkthroughs and the 3 questions wait until the project is submitted. `docs/WALKTHROUGH.md` is still updated in every phase.

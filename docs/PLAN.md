@@ -156,11 +156,12 @@ docs/PLAN.md   docs/DECISIONS.md   docs/ai-chat-history.md
 ## Build phases
 
 Every phase ends the same way:
-1. I run the checks and you test locally.
+1. I run the checks and update [WALKTHROUGH.md](WALKTHROUGH.md), and you test locally.
 2. We export the chat. When you say so, I commit and push, and Render deploys.
 3. **We check the live site:** both health endpoints, this phase's tests, and a quick pass over earlier phases.
-4. I walk you through the code and **ask you 3 questions about it**.
-5. I start the next phase only when you tell me.
+4. I start the next phase only when you tell me.
+
+The code walkthroughs and the 3 questions per phase wait until the project is submitted.
 
 | # | Day | Result | How you test it |
 |---|---|---|---|
@@ -210,7 +211,7 @@ The rule: **product keys are only ever encrypted by the app that will decrypt th
 2. Save the decisions, alternatives, trade-offs and scope cuts to `docs/DECISIONS.md`.
 3. Create `CLAUDE.md` with our working rules:
    - Work on one phase at a time, and stop for you after each.
-   - End each phase with checks, a code walkthrough and 3 questions.
+   - End each phase with checks and an updated `docs/WALKTHROUGH.md`.
    - Prefer simple code you can explain. Ask before adding a library or changing a decision, and record changes in `docs/DECISIONS.md`.
    - Money is integer cents, and the server decides prices, stock and totals.
    - Tests use the Neon test branch, never dev or production.

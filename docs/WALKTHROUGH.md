@@ -135,6 +135,20 @@ This works because the router updates the address at the moment of the click, be
 4. **An unknown address** gets a 404 from the API. `useApi` tells it apart from other errors with `notFound`, and the page shows the same "Page not found" screen as any wrong address.
 5. **A sold-out product** has `price_cents: null`. [PriceBox.tsx](../frontend/src/components/product/PriceBox.tsx) then shows "Sold out" and a link to similar products.
 
+### The carousel
+
+[Carousel.tsx](../frontend/src/components/home/Carousel.tsx) is a row that scrolls sideways. On phones there are no arrows: the products are in a list, one below the other.
+
+- **`useRef`** gives our code the real row on the page, as `row.current`. We need it to read how far the row has scrolled and to scroll it.
+- **`checkEnds()`** compares the scroll position with the row's width. An arrow is shown only if there is more to see on that side.
+- **`ResizeObserver`** is a browser tool that calls `checkEnds()` at the start and whenever the row changes size.
+
+**A bug we fixed:** leaving the homepage sometimes wrote an error in the browser console. React removes the row first and stops the observer a moment later. In between, the observer could call `checkEnds()` when `row.current` was already `null`. Now `checkEnds()` starts with `if (!row.current) return`.
+
+### Protection against slow queries
+
+`Model::preventLazyLoading()` in [AppServiceProvider.php](../backend/app/Providers/AppServiceProvider.php) stops the N+1 problem from phase 2 from coming back. If the code reads a relation, such as a product's platform, that was not loaded with `with()`, Laravel throws an error. This is on only outside production: we find the mistake while developing or testing, and visitors never see an error because of it.
+
 ### Seeding only the homepage
 
 [HomeSeeder.php](../backend/database/seeders/HomeSeeder.php) writes to `home_blocks` and `banners` and nowhere else. `insertOrIgnore` skips a type that is already there, so titles and positions changed in Neon are kept. In Render, `SEED_CLASS=HomeSeeder` tells [start.sh](../docker/start.sh) to run only this seeder.
