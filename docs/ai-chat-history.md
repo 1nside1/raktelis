@@ -942,3 +942,196 @@ Once Step 2 works for you, shall I export the chat, commit phase 1 and push it t
 
 - **Tool: mcp__ccd_turn__update_plan** - intro: `I'll export the chat, check the staged files, then commit and push phase 1.`, scope: `continuation`, items: `[{"content":"Export the chat and stage files","status":"in_progress"},{"content":"Check staged files for secrets","status":"pending"},{"content":"Commit and push to main","status":"pending"}]`
 - **Tool: Bash** - command: `node scripts/export-chat.mjs && git add -A 2>/dev/null git branch --show-current; git fetch -q origin && git status -sb | head -1 echo "== all staged files"; git diff --cached --name-status echo "== forbidden (.env except .env.example, PDF, docs/design): expect none" git diff --cached --name-only | … (759 chars)`, description: `Export the chat, stage everything and check staged files for forbidden files and secrets`
+
+No forbidden files are staged and no secrets were found. The repo is public, so I'll also check that your email isn't in the files before I commit. If it is, the commit won't happen.
+
+- **Tool: mcp__ccd_turn__update_plan** - done: `[1,2]`, start: `3`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone if git grep --cached -lF '[REDACTED]'; then echo "STOP: email found, not committed"; exit 1; fi git commit -q -F - <<'EOF' && git push origin main 2>&1 | tail -3 Add phase 1: Laravel API, React app and Docker setup - /api/health without database, session or cache; /api/health/d… (681 chars)`, description: `Check for the email address, then commit and push phase 1`
+
+Phase 1 is committed and pushed to `main` as `3ab2ec5`. None of the staged files was a `.env`, a PDF or from `docs/design`. I also found no connection strings, keys or your email in them. The only env file in the commit is `.env.example`, with its secret fields empty.
+
+## Next: Render
+1. In your own PowerShell window, make the production key. Save it in your password manager, and don't put it in your local `.env`:
+   ```powershell
+   cd C:\dev\eneba-clone\backend
+   ```
+   ```powershell
+   php artisan key:generate --show
+   ```
+2. In Render, choose **New > Web Service**, connect GitHub, and give access to only the `raktelis` repo.
+3. Fill in the fields:
+
+   | Field | Value |
+   |---|---|
+   | Language | Docker |
+   | Branch | `main` |
+   | Region | Frankfurt |
+   | Root Directory | leave empty |
+   | Instance Type | Free |
+   | Health Check Path (under Advanced) | `/api/health` |
+
+4. Under **Environment Variables**, add these two **without quotes**:
+   - `APP_KEY`: the whole key, including `base64:`
+   - `DB_URL`: the Neon string of the **production** branch, with **Connection pooling** off
+5. Click **Deploy** and wait for "Live". This is the first time the Docker image gets built, so an error here is possible. If it fails, send me the last lines of the log, with any connection string removed.
+
+When it's live, send me the public URL. I'll check the page and both health addresses, then walk you through the code and ask the 3 questions. I won't start phase 2 until you say so.
+
+### User - 2026-12-29 16:44:03
+
+> Render is live: https://raktelis.onrender.com. The page shows "Database: connected" and both health endpoints work. Check the live site yourself, then walk me through the phase 1 code from the React component to the database and back, and ask me the 3 questions one at a time. Don't start phase 2 yet.
+
+### Claude - 2026-12-29 16:44:07
+
+- **Tool: mcp__ccd_turn__update_plan** - intro: `I'll check the live site, then walk you through the code and ask the first question.`, scope: `continuation`, items: `[{"content":"Check the live site","status":"in_progress"},{"content":"Walk through the phase 1 code","status":"pending"},{"content":"Ask question 1 of 3","status":"pending"}]`
+- **Tool: Bash** - command: `u=https://raktelis.onrender.com for p in / /api/health /api/health/db /api/nope /store/some-page /.env /composer.json /favicon.svg; do echo "== $p"; curl -s -i --max-time 60 $u$p | tr -d '\r' | grep -iE '^HTTP|^content-type|^cache-control|^set-cookie|^x-powered|^x-ratelimit|^\{|"message"|<title>'; d… (938 chars)`, description: `Test the live addresses and rate limit, then show the code with line numbers`
+- **Tool: mcp__Claude_Browser__preview_start** - url: `https://raktelis.onrender.com/`
+
+The site works, and `/.env` only returns the React page, not a file. But one thing is wrong: 34 quick requests to `/api/health/db` all returned 200, and the limit is 30. I'll find out why.
+
+- **Tool: Bash** - command: `u=https://raktelis.onrender.com/api/health/db sleep 20 echo "== one after another, one connection: remaining" args=(); for i in $(seq 12); do args+=(-o /dev/null "$u"); done curl -s -w '%header{x-ratelimit-remaining} ' "${args[@]}"; echo echo "== one after another, new connection each" for i in $(se… (727 chars)`, description: `See how the live rate limit counts, and how Laravel picks the visitor's IP`
+- **Tool: ToolSearch** - query: `select:WebSearch`
+
+The cause is visible: several counters run side by side, so the server sees my one computer as several IP addresses. I'll check how Render passes on the visitor's IP before suggesting a fix.
+
+- **Tool: WebSearch** - query: `Render.com web service real client IP X-Forwarded-For CF-Connecting-IP True-Client-IP Cloudflare proxy trusted`
+- **Tool: mcp__ccd_turn__update_plan** - advance: `true`
+
+The live site works, but I found one problem with the rate limit.
+
+## Live check
+| Check | Result |
+|---|---|
+| Page and "Database: connected" | Works, also on an address like `/store/some-page` |
+| `/api/health`, `/api/health/db` | Both 200, `pg_trgm` is true |
+| Unknown API address | JSON 404 |
+| `/.env`, `/composer.json` | Only return the React page, so no files leak |
+| HTTP | Redirects to HTTPS |
+| Limit of 30 requests per minute on `/api/health/db` | **Doesn't work properly**: 34 quick requests all passed |
+
+**Cause:** the server counted my one computer under several IP addresses. The likely reason is that `trustProxies` in `bootstrap/app.php` picks up the address of one of the proxies in front of Render instead of the visitor's. One person can therefore exceed the limit, and strangers could share one counter.
+
+It does little harm now, but it matters for the sign-in and order limits. Cloudflare, which sits in front of Render, also sends the visitor's address in its own header ([Cloudflare docs](https://developers.cloudflare.com/support/troubleshooting/restoring-visitor-ips/restoring-original-visitor-ips/), [a developer's post about Render](https://hn.jakechampion.name/reader/https://rohitpaulk.com/articles/render-rails-remote-ip)). I suggest we read that header and test it live **at the start of phase 4, before any sign-in code**. I haven't changed anything yet.
+
+## The code: from React to the database and back
+
+**Going there**
+1. **React starts.** [main.tsx](C:/dev/eneba-clone/frontend/src/main.tsx:6) finds the empty `<div id="root">` in `index.html` and puts `<App />` inside it.
+2. **First display.** In [App.tsx](C:/dev/eneba-clone/frontend/src/App.tsx:7), `useState('checking…')` creates a value React remembers. `database` is the value, and `setDatabase` changes it. The page first shows "Database: checking…".
+3. **The request starts.** `useEffect` runs after the page appears. The empty `[]` means "only once", and it calls `getJson('/health/db')`.
+4. **The browser sends it.** [client.ts](C:/dev/eneba-clone/frontend/src/api/client.ts:3) adds `/api` and calls `fetch`. On Render, React and Laravel share one address. Locally, Vite forwards `/api` from port 5173 to Laravel on port 8000.
+5. **Laravel receives it.** On Render, Apache passes the request to `public/index.php`, which starts Laravel using [bootstrap/app.php](C:/dev/eneba-clone/backend/bootstrap/app.php:8). That file lists the route files and makes API errors JSON.
+6. **The route picks the code.** [api.php](C:/dev/eneba-clone/backend/routes/api.php:10) connects `/health/db` to the `database` method of `HealthController`. The `throttle` middleware runs before it.
+7. **The controller asks the database.** [HealthController.php](C:/dev/eneba-clone/backend/app/Http/Controllers/HealthController.php:22) checks whether `pg_trgm` is in Postgres's list of installed extensions. Laravel only connects at this moment, using `DB_URL` from [config/database.php](C:/dev/eneba-clone/backend/config/database.php:20).
+
+**Coming back**
+
+8. **Success:** Neon answers yes or no, and the controller returns JSON with status 200.
+9. **Failure:** `catch` writes the details to the log and returns status 503 with only "unavailable", so visitors never see internal details.
+10. **React updates.** `getJson` turns the JSON into an object, or throws an error if the status isn't a success. `.then` or `.catch` calls `setDatabase`, and React redraws the line with the new text.
+
+**Around it**
+- [web.php](C:/dev/eneba-clone/backend/routes/web.php:8) sends the React page for every address outside `/api`.
+- [start.sh](C:/dev/eneba-clone/docker/start.sh:13) runs the migrations each time the container starts on Render, before the web server. One of them enabled `pg_trgm`.
+
+## Question 1 of 3
+Answer in your own words; it doesn't have to be perfect.
+
+**Suppose Neon is down when someone opens the page. What does the visitor see, and which parts of the code make that happen, from the controller to the text on the screen?**
+
+### User - 2026-12-29 16:48:12
+
+>
+>
+> <pasted_content id="8d4b">
+> The page itself still loads, because Laravel sends the React files without needing the database. The visitor first sees "Database: checking…".
+>
+> React then calls getJson('/health/db'). In HealthController, the query to Neon fails and throws an exception. The catch block writes the details to the log and returns JSON with status 503 and only "unavailable", so the visitor never sees internal details.
+>
+> In client.ts, getJson sees that the status is not a success and throws an error. In App.tsx, that means .catch runs instead of .then. It calls setDatabase with the error text, the state changes, and React redraws only that line. /api/health still returns 200, because it doesn't use the database.
+>
+> About the rate limit: I agree, fix it at the start of phase 4 and test it live. Add it to docs/PLAN.md so we don't forget.
+>
+> Correct anything I got wrong, then ask question 2.
+> </pasted_content id="8d4b">
+>
+
+### Claude - 2026-12-29 16:48:17
+
+- **Tool: mcp__ccd_turn__update_plan** - intro: `I'll add the rate limit fix to the plan, then go over your answer and ask question 2.`, scope: `continuation`, items: `[{"content":"Add rate limit fix to PLAN.md","status":"in_progress"},{"content":"Review answer and ask question 2","status":"pending"}]`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone && node -e ' const fs=require("fs"),f="docs/PLAN.md";let s=fs.readFileSync(f,"utf8"); const nl=s.includes("\r\n")?"\r\n":"\n"; const a="| 4 | 3-4 | Accounts, demo button, cart | ", b="## Production seeding"; if(s.split(a).length!==2||s.split(b).length!==2)throw new Error("ancho… (1290 chars)`, description: `Add the rate limit fix to the start of phase 4 in the plan`
+
+The rate limit fix is now the first task of phase 4 in [PLAN.md](docs/PLAN.md:177), including how to test it live. That change isn't committed yet.
+
+## Your answer
+It's correct, and you followed the whole path in the right order. Two details to sharpen:
+
+1. **"Calls setDatabase with the error text":** the text doesn't come from the error or the server. It is the fixed word `'unavailable'` written in [App.tsx](frontend/src/App.tsx:13). `getJson` throws before it reads the JSON, so the server's own "unavailable" is never used. It only looks the same because both use the same word.
+2. **"React redraws only that line":** what the visitor sees is right. Inside, React runs the whole `App` function again, compares the result with the previous one, and changes only the text that differs.
+
+There is also one exception. If Neon is down while the container is **starting**, the migration in [start.sh](docker/start.sh:13) fails and the app doesn't start, so even `/api/health` doesn't answer. Your answer describes Neon failing while the app is already running.
+
+## Question 2 of 3
+**`php artisan test` erases a database every time it runs. What stops it from erasing your `dev` database by mistake, and what would happen if you pasted the same Neon string into both `DB_URL` and `TEST_DB_URL`?**
+
+Hint: look at [phpunit.xml](backend/phpunit.xml), [config/database.php](backend/config/database.php:19) and [TestCase.php](backend/tests/TestCase.php).
+
+### User - 2026-12-29 16:48:53
+
+>
+>
+> <pasted_content id="8d4b">
+> There are two layers of protection.
+>
+> First, the tests don't use DB_URL. phpunit.xml switches the app to the test setup, and config/database.php gives the tests a separate connection that reads TEST_DB_URL. So normally they only touch the test branch.
+>
+> Second, TestCase.php checks the setup before anything is erased. If TEST_DB_URL is missing, or has the same host as DB_URL, the tests stop with an error. So if I pasted the same Neon string into both, nothing would be erased: the tests would refuse to run.
+>
+> The check has a limit. It only compares the two values, so if I pasted the production string into TEST_DB_URL, the hosts would differ and the tests would erase production. That's why the production string must never go into my local .env.
+>
+> One question: Neon's pooled address has "-pooler" in the host name. If I used the pooled dev address in one field and the direct one in the other, would the check miss that it's the same database?
+>
+> Correct anything I got wrong, then ask question 3.
+> </pasted_content id="8d4b">
+>
+
+### Claude - 2026-12-29 16:49:03
+
+Your answer is correct, including the limit you found.
+
+## Your question
+No, the check wouldn't miss it. [TestCase.php](backend/tests/TestCase.php:33) removes `-pooler` from both host names before comparing them, so the pooled and direct addresses of one branch count as the same. I tested exactly that case with made-up addresses in phase 1, and the tests refused to run.
+
+## Two details to add
+1. **How the switch works:** [phpunit.xml](backend/phpunit.xml) sets `DB_CONNECTION` to `pgsql_test`, the connection that reads `TEST_DB_URL`. `TestCase.php` also checks that this switch really happened. It might not if someone had run `php artisan config:cache` locally, because Laravel would then use its saved settings and ignore `phpunit.xml`. The tests stop in that case too.
+2. **Your limit applies to `dev` as well:** Neon host names don't say which branch they belong to. If you **swapped** the two strings, the hosts would differ, the check would pass, and the tests would erase `dev`. The check catches a missing or duplicate string, but not a wrong one.
+
+## Question 3 of 3
+**Phase 2 will add a store page. Suppose someone opens `https://raktelis.onrender.com/store` directly, or presses reload there. There is no file called `store` on the server. Why do they still get a page instead of a 404, and why does `/api/nope` give a JSON 404 instead of that same page?**
+
+Hint: look at [web.php](backend/routes/web.php:8), [FrontendController.php](backend/app/Http/Controllers/FrontendController.php) and [bootstrap/app.php](backend/bootstrap/app.php:17).
+
+### User - 2026-12-29 16:49:28
+
+>
+>
+> <pasted_content id="8d4b">
+> Apache first looks for a real file called "store" in the public folder. There isn't one, so it passes the request to public/index.php, which starts Laravel.
+>
+> In web.php, a catch-all route matches every address outside /api and calls FrontendController. It returns the same React index.html with status 200. The browser then loads React, and React reads /store from the address bar and shows the store page. So Laravel only delivers the app, and React decides which page to show.
+>
+> /api/nope is different because the catch-all route excludes /api. No route in api.php matches it either, so Laravel throws a "not found" error. bootstrap/app.php says that errors under /api are returned as JSON, so the caller gets a JSON 404. That matters because getJson expects JSON: if it received the HTML page with status 200, it would treat a wrong address as a success and then fail when reading the JSON.
+>
+> One downside: a wrong page address such as /nope also gets status 200 from the server, so React needs its own "Page not found" screen. Is that in the plan for phase 2?
+>
+> Correct anything I got wrong. Then add the walkthrough to docs/WALKTHROUGH.md, export the chat, check for secrets, and commit and push. Don't start phase 2 yet.
+> </pasted_content id="8d4b">
+>
+
+### Claude - 2026-12-29 16:49:42
+
+- **Tool: mcp__ccd_turn__update_plan** - intro: `I'll write the walkthrough, export the chat, check for secrets, then commit and push.`, scope: `continuation`, items: `[{"content":"Write docs/WALKTHROUGH.md","status":"in_progress"},{"content":"Export the chat and check for secrets","status":"pending"},{"content":"Commit, push and check the deploy","status":"pending"}]`
+- **Tool: Write** - file_path: `C:\dev\eneba-clone\docs\WALKTHROUGH.md`
+- **Tool: Bash** - command: `node scripts/export-chat.mjs && git add -A 2>/dev/null echo "== staged"; git diff --cached --name-status echo "== forbidden files"; git diff --cached --name-only | grep -iE '(^|/)\.env($|\.)|\.pdf$|^docs/design/' || echo none echo "== credential-shaped text"; git grep --cached -cE 'npg_[A-Za-z0-9]{6… (815 chars)`, description: `Export the chat, stage it, and check for forbidden files, secrets and the email address`
+- **Tool: mcp__ccd_turn__update_plan** - advance: `true`
+- **Tool: Bash** - command: `cd /c/dev/eneba-clone term=$(git show :docs/ai-chat-history.md | grep -oE "grep --cached -lF '[REDACTED]'<]+" | head -1 | sed "s/.*'//") [ -n "$term" ] || { echo "STOP: term not found"; exit 1; } node -e ' const fs=require("fs"),f="scripts/export-chat.mjs";let s=fs.readFileSync(f,"utf8"); const a=" … (1833 chars)`, description: `Mask the search term in the export, repeat all checks, then commit, push and check the live site`

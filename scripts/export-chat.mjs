@@ -33,6 +33,8 @@ const PATTERNS = [
   [/\b([a-z][a-z0-9+.-]*:\/\/)[^\s\/:@"'`]*:[^\s\/@"'`]+@/gi, `$1${MASK}@`],
   // Laravel APP_KEY, wherever it appears
   [/\bbase64:[A-Za-z0-9+\/]{20,}={0,2}/g, MASK],
+  // Search terms from checks before a commit: these can be personal data
+  [/(grep --cached -lF ')[^']+/g, `$1${MASK}`],
   // Well-known token formats
   [/\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]*/g, MASK],
   [/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|glpat-[\w-]{16,}|npm_[A-Za-z0-9]{30,}|xox[a-z]-[\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[\w-]{30,}|(?:sk|pk|rk)[-_](?:live|test|ant|proj)[-_][\w-]{10,}|sk-[A-Za-z0-9]{20,}|whsec_\w{16,})/g, MASK],

@@ -167,11 +167,18 @@ Every phase ends the same way:
 | 1 | 1 | Both projects, Neon branches, Docker, **empty app live on Render** | The public URL shows a plain React page; `/api/health` works without the database; `/api/health/db` reports it connected; `pg_trgm` is enabled |
 | 2 | 1-2 | Tables, seed data, header/footer, product card, store | Combine filters and sorting, reload, press Back, search a partial name, check mobile width |
 | 3 | 3 | Homepage and product page | Change a block's title or order in Neon and refresh; compare offers; break a cover URL and see the fallback |
-| 4 | 3-4 | Accounts, demo button, cart | Fill the cart as a guest, go to checkout, sign in, and the cart is still there |
+| 4 | 3-4 | **First: the rate limit fix below.** Then accounts, demo button, cart | Fill the cart as a guest, go to checkout, sign in, and the cart is still there |
 | 5 | 4-5 | Checkout: reservation, payment, keys, order history | Try success, decline and cancel, each followed by "Try again"; see stock return; ask for 6 of one item; see an unpaid order become "Expired"; double-click both buttons; open another user's order and get 404 |
 | 6 | 5-6 | Search: dropdown, typos, ranking, results | Try "minecrft", "red ded", "gta 5" and nonsense, using only the keyboard |
 | 7 | 6 | Responsive polish, error and empty states, README | Full purchase on the live URL, on desktop and phone. **This version is ready to submit** |
 | 8 | 7 | Optional: discount codes | Valid, expired, below-minimum and used-up codes; a declined payment leaves the use count unchanged |
+
+### Start of phase 4: fix the rate limit
+
+Found on the live site after phase 1: 34 quick requests to `/api/health/db` all passed, although the limit is 30 per minute. The server counted one computer under several IP addresses, probably those of the proxies in front of Render. One person can exceed a limit, and strangers can share one counter.
+
+1. Before any sign-in code, make Laravel use the visitor's real IP address. Likely source: the header Cloudflare sets (`CF-Connecting-IP` or `True-Client-IP`). First check that Render passes it on and that a visitor cannot fake it.
+2. Test it live: requests from one computer count down on a single counter, request 31 within a minute gets 429, and sending a fake IP header does not reset the count.
 
 ## Production seeding
 
