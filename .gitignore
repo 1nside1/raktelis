@@ -1,0 +1,11 @@
+# Environment files (keep the secret-free template tracked)
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+vendor/
+
+# Design references
+docs/design/
