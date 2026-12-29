@@ -169,6 +169,7 @@ function toolSummary({ name, input }) {
   return name === 'ExitPlanMode' && safe.plan ? `${line}\n\n${safe.plan}` : line;
 }
 
+const DECLINED = /^The user doesn't want to proceed with this tool use\.[\s\S]*?the user said:\r?\n([\s\S]+)/;
 const quote = (text) => text.split(/\r?\n/).map((l) => (l ? `> ${l}` : '>')).join('\n');
 
 function blocksToText(content) {
@@ -199,11 +200,14 @@ function toEntries(row, source, toolNames) {
     const entries = [];
     const text = blocksToText(content);
     if (text.trim()) entries.push({ role: userRole(row, source), body: quote(redact(text)) });
-    // Tool results are left out, except answers the user typed or picked.
+    // Tool results are left out, except answers the user typed or picked,
+    // and messages typed while declining a tool call (such as a plan).
     for (const b of Array.isArray(content) ? content : []) {
       if (b.type === 'tool_result' && toolNames.get(b.tool_use_id) === 'AskUserQuestion') {
         entries.push({ role: 'User (answer to question)', body: quote(redact(blocksToText(b.content))) });
       }
+      const declined = b.type === 'tool_result' && b.is_error && blocksToText(b.content).match(DECLINED)?.[1].trim();
+      if (declined) entries.push({ role: 'User (declined a tool call)', body: quote(redact(declined)) });
     }
     return entries;
   }
