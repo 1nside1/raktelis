@@ -127,7 +127,9 @@ The brief says a few features done extensively beat many minimal ones. These are
 - **Emails are not verified.** Anyone can register with an address that is not theirs.
 - **No password reset.** Someone who forgets the password must make a new account.
 
-All three need an email service, which we left out on purpose.
+These three need an email service, which we left out on purpose.
+
+- **The cart does not come back after you sign out and in again.** It is kept in the browser, not in the account, and signing out empties it so that the next person on a shared computer does not see it. For the same reason, it does not follow you to another device. A cart saved in the account would solve both: a `cart_items` table with the user, offer and quantity, loaded at sign-in. The cost is more requests, and a rule for merging it with what you added as a guest. We keep the simple version on purpose.
 
 ## Change log
 
@@ -140,3 +142,4 @@ All three need an email service, which we left out on purpose.
 - 2026-12-29 (after phase 3): the code walkthroughs and the 3 questions wait until the project is submitted. `docs/WALKTHROUGH.md` is still updated in every phase.
 - 2026-12-29 (phase 4): added the visitor IP decision, which fixes the rate limit. No new libraries.
 - 2026-12-29 (phase 4): built-in sessions replace Sanctum. Added the "Accounts and cart" and "Known limitations" sections, and the accepted weakness of the rate limit. Cards, price box and offers now have cart buttons. No new libraries.
+- 2026-12-29 (phase 4, after the live test): listed the emptied cart after sign-out as a known limitation. The decision itself stays.

@@ -57,8 +57,8 @@ export default function AuthPage({ title, action, button, question, other, child
         <Logo large />
       </Link>
 
-      <main className="mx-auto flex w-full max-w-[1190px] flex-1 items-center justify-between max-lg:mt-[5px] max-lg:flex-col max-lg:items-stretch">
-        <p className="-mt-5 w-[760px] text-[88px] leading-none font-bold tracking-[0.035em] max-lg:hidden">
+      <main className="mx-auto flex w-full max-w-[1240px] flex-1 items-center justify-between lg:px-[25px] max-lg:mt-[5px] max-lg:flex-col max-lg:items-stretch">
+        <p className="-mt-5 w-[8.64em] text-[min(88px,6.2vw)] leading-none font-bold tracking-[0.035em] max-lg:hidden">
           Hi!
           <br />
           It’s nice to see you!

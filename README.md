@@ -22,6 +22,13 @@ You need PHP 8.5 with `pdo_pgsql`, Composer, Node 26, and a Neon project with a 
 - `backend/`: `php artisan test`. This erases the `test` branch, and stops if `TEST_DB_URL` is missing or has the same host as `DB_URL`.
 - `frontend/`: `npm run lint` and `npm run build`.
 
+## Known limitations
+
+- **The cart is empty after you sign out and in again.** It is kept in the browser, and signing out clears it so that the next person on a shared computer does not see it. Saving the cart in the account would solve this, and would also show it on other devices, but needs a database table and a rule for merging it with a guest cart.
+- **No email service:** registration shows that an email is already used, emails are not verified, and a password cannot be reset.
+
+The reasons are in [docs/DECISIONS.md](docs/DECISIONS.md#known-limitations).
+
 ## Seed production
 
 1. In Render, set `SEED_ON_START=true` and save. Render deploys again and seeds when the container starts.

@@ -163,6 +163,8 @@ Every phase ends the same way:
 
 The code walkthroughs and the 3 questions per phase wait until the project is submitted.
 
+**Status:** phases 1 to 4 are done and tested on the live site (2026-12-29). Phase 5 has not started.
+
 | # | Day | Result | How you test it |
 |---|---|---|---|
 | 1 | 1 | Both projects, Neon branches, Docker, **empty app live on Render** | The public URL shows a plain React page; `/api/health` works without the database; `/api/health/db` reports it connected; `pg_trgm` is enabled |

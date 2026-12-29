@@ -241,7 +241,7 @@ The "Log in" link puts the current page in the router's `state`. This is not in 
 | Sold out | A grey line that is not in the total. You can remove it |
 | The offer was deleted | "This offer no longer exists", also not in the total |
 
-**Signing in keeps the cart**, because it is in the browser and not in the account. Nothing has to be merged. Signing out empties it.
+**Signing in keeps the cart**, because it is in the browser and not in the account. Nothing has to be merged. Signing out empties it, so it is also empty when you sign in again. This is a [known limitation](DECISIONS.md#known-limitations) that we chose.
 
 ### If someone edits localStorage
 
