@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,4 +33,14 @@ Route::middleware('web')->prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('/demo', [AuthController::class, 'demo'])->middleware('throttle:demo');
     Route::post('/logout', [AuthController::class, 'logout']);
+});
+
+// "auth" answers 401 to guests. whereUuid answers 404 to an id that is not a UUID.
+Route::middleware(['web', 'auth'])->prefix('orders')->group(function () {
+    Route::get('/', [OrderController::class, 'index']);
+    Route::post('/', [OrderController::class, 'store'])->middleware('throttle:place-order');
+    Route::get('/by-token/{token}', [OrderController::class, 'byToken'])->whereUuid('token');
+    Route::get('/{id}', [OrderController::class, 'show'])->whereUuid('id');
+    Route::post('/{id}/pay', [OrderController::class, 'pay'])->whereUuid('id')->middleware('throttle:end-order');
+    Route::post('/{id}/cancel', [OrderController::class, 'cancel'])->whereUuid('id')->middleware('throttle:end-order');
 });

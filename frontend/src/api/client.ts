@@ -3,13 +3,19 @@ export class ApiError extends Error {
   status: number
   /** For status 422: what is wrong with each field, such as { email: ['...'] }. */
   fields: Record<string, string[]>
+  /** For status 409: why the order could not be placed. */
+  conflict: Conflict | null
 
-  constructor(status: number, fields: Record<string, string[]> = {}) {
+  constructor(status: number, fields: Record<string, string[]> = {}, conflict: Conflict | null = null) {
     super(`Request failed with status ${status}`)
     this.status = status
     this.fields = fields
+    this.conflict = conflict
   }
 }
+
+/** "order_id" is the buyer's own unpaid order that is in the way, if there is one. */
+type Conflict = { reason: 'limit' | 'stock' | 'price' | 'token'; message: string; order_id: string | null }
 
 /** Gets JSON from our API. Throws an error when the server does not answer with success. */
 export function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
@@ -30,8 +36,8 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, options)
 
   if (!response.ok) {
-    const answer = response.status === 422 ? await response.json() : null
-    throw new ApiError(response.status, answer?.errors)
+    const answer = [409, 422].includes(response.status) ? await response.json() : null
+    throw new ApiError(response.status, answer?.errors, response.status === 409 ? answer : null)
   }
 
   return response.json()

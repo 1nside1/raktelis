@@ -3,10 +3,13 @@
 namespace Tests;
 
 use App\Models\Offer;
+use App\Models\OrderItem;
 use App\Models\Platform;
 use App\Models\Product;
+use App\Models\ProductKey;
 use App\Models\Region;
 use App\Models\Seller;
+use App\Models\User;
 use App\Services\Catalog\SearchText;
 use Illuminate\Support\Str;
 
@@ -40,8 +43,39 @@ trait CreatesProducts
     {
         $seller = Seller::create(['name' => 'Seller '.Str::random(8), 'rating' => 9.5, 'sales_count' => 10, 'is_verified' => true]);
         $offer = Offer::create(['product_id' => $product->id, 'seller_id' => $seller->id, 'price_cents' => $price, ...$offer]);
-        $offer->keys()->create(['code' => 'DEMO-TEST', ...$key]);
+        $this->createKey($offer, ['code' => 'DEMO-TEST', ...$key]);
 
         return $offer;
+    }
+
+    /** One more key. A sold or reserved key gets an order from another buyer, because the database asks for one. */
+    protected function createKey(Offer $offer, array $values = []): ProductKey
+    {
+        $taken = isset($values['sold_at']) || isset($values['reserved_until']);
+
+        return $offer->keys()->create([
+            'code' => 'DEMO-'.Str::random(8),
+            'order_item_id' => $taken ? $this->createOrderItem($offer)->id : null,
+            ...$values,
+        ]);
+    }
+
+    /** An unpaid order for one key, written directly instead of through checkout. */
+    protected function createOrderItem(Offer $offer): OrderItem
+    {
+        $order = User::factory()->create()->orders()->create([
+            'checkout_token' => Str::uuid(),
+            'status' => 'pending',
+            'total_cents' => $offer->price_cents,
+            'expires_at' => now()->addMinutes(15),
+        ]);
+
+        return $order->items()->create([
+            'offer_id' => $offer->id,
+            'product_name' => 'Test product',
+            'seller_name' => 'Test seller',
+            'unit_price_cents' => $offer->price_cents,
+            'quantity' => 1,
+        ]);
     }
 }

@@ -79,7 +79,7 @@ Example: seller A asks €10 and seller B €12. When A's last key is sold, only
 
 **Sold out:** a left join keeps products without an available key, with `null` as the price. They come last in both price sorts, and a price filter leaves them out, because comparing with `null` is never true.
 
-A page that is already open shows the old price until it loads again. That is why the server must calculate the price again at checkout, which is built in a later phase.
+A page that is already open shows the old price until it loads again. That is why the server calculates the price again at checkout (see phase 5).
 
 ### Why one page takes 4 queries
 
@@ -270,3 +270,118 @@ The first deploy of phase 4 failed while Render was building the image: `Undefin
 **The fix:** `callAfterResolving` means "run this once somebody asks for the rate limiter". The limits are now set at the first request that needs them, so Laravel starts without a cache or a database.
 
 **The check:** [StartupTest.php](../backend/tests/Feature/StartupTest.php) starts Laravel in a separate process, with an empty `DB_URL` and Laravel's default settings, and runs the same command as the build. It fails on the old code.
+
+## Phase 5: checkout, payment and keys
+
+The buyer sees three steps: **Cart**, **Payment** and **Get your product**. The hard part is behind them: two people must never get the same key, and nobody may pay twice.
+
+### The words you need
+
+| Word | Meaning here |
+|---|---|
+| **Transaction** | Several database changes that count as one. Either all of them are saved, or none |
+| **Lock** | "This row is mine until I am done." Others who want to lock the same row wait |
+| **Reservation** | A key put aside for one order for 15 minutes. It has `order_item_id` and `reserved_until`, but no `sold_at` |
+| **Token** | A long random text that the browser sends with "Place order". It means "this is the same attempt as before" |
+| **409** | The status "conflict": your request is fine, but something has changed in the meantime |
+
+### The tables
+
+- **`orders`**: who, how much, the state, and until when it can be paid. The id is a UUID, a long random id, so nobody can guess the next one.
+- **`order_items`**: what was bought. Name, seller and price are **copied**, so an old order stays true when the catalog changes.
+- **`payments`**: at most one per order. The database refuses a second one.
+- **`product_keys.order_item_id`**: which order a key belongs to.
+
+An order starts as `pending` and ends as `paid`, `failed` or `cancelled`. **"Expired" is never saved.** `currentStatus()` in [Order.php](../backend/app/Models/Order.php) works it out: still pending, but the time is over. That is why no scheduled job is needed.
+
+### What happens when you press "Place order"
+
+1. **The browser sends** ids, quantities, the token and the total you saw ([PlaceOrderButton.tsx](../frontend/src/components/cart/PlaceOrderButton.tsx)). The total is not used as the price. The server only compares it, to notice a change.
+2. **[OrderController.php](../backend/app/Http/Controllers/OrderController.php) is short.** The rules are checked in [PlaceOrderRequest.php](../backend/app/Http/Requests/PlaceOrderRequest.php), and the work is done by [OrderPlacer.php](../backend/app/Services/Checkout/OrderPlacer.php).
+3. **A transaction starts and locks the offers** (`lockForUpdate()`). Another buyer of the same offer waits here.
+4. **Does this token already have an order?** Then that order is returned and nothing new is made.
+5. **The limit:** at most 5 keys of one offer, counting your other unpaid orders.
+6. **Price and stock are read again,** after the lock. If something changed, the answer is 409 and the cart loads again with a message.
+7. **The order is saved and the keys are reserved.** The transaction ends, the locks open, and the next buyer continues.
+
+### Two buyers and the last key
+
+| Time | Anna | Ben |
+|---|---|---|
+| 1 | locks the offer | wants to lock it, and waits |
+| 2 | sees 1 key, reserves it, finishes | still waits |
+| 3 | | gets the lock, counts again and sees 0 keys |
+| 4 | goes to payment | "has just sold out" |
+
+Without the lock, both would see 1 key at time 1.
+
+**Why the offers are always locked in the order of their ids:** imagine Anna locks offer 1 and wants 2, while Ben locks 2 and wants 1. Both wait forever. This is a **deadlock**. If everybody starts with the lowest id, it cannot happen.
+
+### What happens when you press "Pay"
+
+[OrderPayer.php](../backend/app/Services/Checkout/OrderPayer.php), again in one transaction:
+
+1. **Lock the order, then its offers.**
+2. **Check that the order is still pending and not expired.** If not, nothing changes and you get the order as it is. This is why a second click is harmless.
+3. **Count the keys.** The order must hold exactly the ordered number. If not, an error undoes everything and nobody is charged.
+4. **Ask the payment provider.** [PaymentProvider.php](../backend/app/Services/Payment/PaymentProvider.php) is an **interface**: it only says that there is a method `charge()`. [SimulatedPaymentProvider.php](../backend/app/Services/Payment/SimulatedPaymentProvider.php) is our version, which says yes or no and moves no money.
+5. **Yes:** the keys get `sold_at` and the order becomes paid. **No:** the keys are free again and the order becomes failed.
+
+Cancelling does the same without step 3 and 4. It saves no payment, because none was tried.
+
+**With a real bank this would be different.** You cannot undo a real charge by undoing a transaction. The order would first be marked "payment started", and the bank would later confirm it with its own request, called a webhook.
+
+### Why it matters when we look at the clock
+
+A payment can wait for a lock. Suppose it starts one second before the 15 minutes are over and waits for three seconds. It must then be refused.
+
+Postgres has a function `now()`, but inside a transaction it always gives the time when the transaction **began**. It would say "one second left". So we use PHP's `now()`, and only **after** all locks. A test holds the lock until the order has expired, and fails if someone changes this.
+
+### The token: why there is never a second order
+
+A disabled button is not enough. The connection can break after the server has saved the order but before you see the answer.
+
+[checkoutToken.ts](../frontend/src/checkoutToken.ts) makes the token at the first click and saves it in `localStorage`, together with a short description of the cart, such as `12x1,40x2`.
+
+| What happens | Token | Result |
+|---|---|---|
+| Double click, or a second tab | the same | the same order |
+| No answer, you press again | the same | the same order |
+| You change the cart | new | a new order |
+| Declined, cancelled or expired, then "Try again" | new | a new order |
+| Same token, different cart (only with a changed request) | the same | 409, no order |
+
+The database has the last word: `user_id` and `checkout_token` together must be unique. If two requests arrive at the same moment, the second one fails to save. `OrderPlacer` catches this error and returns the first order.
+
+### If the connection breaks
+
+- **After "Place order":** press again, or reload. On a reload, [UnfinishedOrder.tsx](../frontend/src/components/checkout/UnfinishedOrder.tsx) asks the server "is there an order for this token?" before it shows the cart. If there is one, you see "You have already placed this order". Without this question, the last key, which is reserved **for you**, would look sold out.
+- **After "Pay":** the page does not guess. It loads the order again and shows what the server says.
+
+### The payment page and the countdown
+
+[Countdown.tsx](../frontend/src/components/checkout/Countdown.tsx) starts from the seconds the **server** sends, because the clock of your computer may be wrong. At 0:00 the page asks the server again. The countdown only informs you. The server decides.
+
+[PayPage.tsx](../frontend/src/pages/PayPage.tsx) shows only pending orders. Every other order is shown by [OrderPage.tsx](../frontend/src/pages/OrderPage.tsx).
+
+### Who can see the keys
+
+- **Only you.** Every query starts with `$request->user()->orders()`, so it searches only in your own orders. Another user's order gives 404, the same answer as for an order that does not exist.
+- **Only when paid,** and only in one place: [OrderWithKeysResource.php](../backend/app/Http/Resources/OrderWithKeysResource.php). The history uses [OrderResource.php](../backend/app/Http/Resources/OrderResource.php), which has no keys.
+- **No copies.** `Cache-Control: no-store` tells the browser not to save the answer. Keys are encrypted in the database, and error messages contain only ids and numbers.
+- **The demo account is shared.** Everyone who uses the demo button sees the same orders and demo keys. The page says so.
+
+### Keys that were marked before there were orders
+
+The new rule in the database says: a sold or reserved key must belong to an order. If someone had marked a key by hand earlier, for example to test "sold out", the [migration](../backend/database/migrations/2027_01_01_000000_create_order_tables.php) would fail and the site would not start.
+
+So it first makes such keys free again. This is safe, because before this migration nobody could buy anything. It all runs in one transaction: if one step fails, nothing is changed.
+
+### How the tests prove it
+
+- [OrderTest.php](../backend/tests/Feature/OrderTest.php): prices, limits, tokens, all endings, other users' orders, and that no key appears in lists, errors or logs.
+- [CheckoutRaceTest.php](../backend/tests/Feature/CheckoutRaceTest.php): starts **separate PHP programs** that act at the same time. The test holds a lock until Postgres says that both are waiting, and then lets go. Nothing depends on lucky timing.
+- [OrderMigrationTest.php](../backend/tests/Feature/OrderMigrationTest.php): goes back to the old tables, adds the demo catalog, marks some keys by hand and runs the migration.
+- [checkoutToken.test.ts](../frontend/tests/checkoutToken.test.ts): when the token stays and when it changes. Run it with `npm test`.
+
+A test that can never fail proves nothing. So we also made seven mistakes on purpose, one at a time, such as no lock or Postgres's `now()`. Each time a test failed, as it should.

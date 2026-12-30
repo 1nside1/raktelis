@@ -54,7 +54,7 @@ All money is stored as integer euro cents.
 | `banners` | title, subtitle, image_url, link, position |
 | `orders` | public UUID, user, checkout_token (unique per user), status (pending / paid / failed / cancelled), total_cents, expires_at, paid_at |
 | `order_items` | order, offer, quantity, and copies of product name, seller name and unit price |
-| `payments` | order (unique), method, status (approved / declined / cancelled), amount_cents |
+| `payments` | order (unique), method, status (approved / declined), amount_cents. A cancelled order has none |
 | `discount_codes` (phase 8) | code, type (percent / fixed), value, min_order_cents, expires_at, usage_limit, used_count. `orders` also gains subtotal_cents, discount_cents and discount_code |
 
 - **"Expired" is worked out, not stored:** a pending order past `expires_at` is returned by the API as `expired`. One method on `Order` decides this, so history, order page and payment always agree.
@@ -79,6 +79,7 @@ All routes are under `/api`. Errors share one JSON shape.
 | `POST /auth/register`, `/auth/login`, `/auth/demo`, `/auth/logout`; `GET /auth/me` | Accounts, rate-limited. `/auth/demo` signs in the demo user, so no password sits in frontend code |
 | `POST /cart/quote` | Current prices and stock for the cart; open to guests |
 | `POST /orders` (signed in) | Create an order and reserve its keys. Limited to 5 per minute and 20 per hour, per user and IP |
+| `GET /orders/by-token/{token}` (owner) | Does the order of this checkout token exist? Used after a lost connection or a reload |
 | `POST /orders/{id}/pay`, `/orders/{id}/cancel` (owner) | Simulated payment, or cancel |
 | `GET /orders`, `GET /orders/{id}` (owner) | History; one order with its keys once paid |
 
@@ -86,11 +87,12 @@ All routes are under `/api`. Errors share one JSON shape.
 
 ### Checkout
 1. The browser cart holds offer ids, quantities and the price seen when adding, which only serves to show a change. The browser sends just ids and quantities. The server always supplies prices.
-2. `POST /orders` carries a random token made when checkout opens. In one transaction the server locks the offers in id order, recalculates the total and reserves the keys. If the total differs from what the buyer saw, it returns 409 with the new price.
+2. "Place order" in the cart sends `POST /orders` with a random token. In one transaction the server locks the offers in id order, recalculates the total and reserves the keys. If the total differs from what the buyer saw, it returns 409 with the new price.
 3. **A double click creates one order:** the token is unique per user, so a repeated request returns the first order.
+   - **The same token with a different cart** gives 409.
    - **A new attempt needs a new token.** The browser replaces it after a decline, cancel or expiry, and whenever the cart changes. Reusing the old one would only return the dead order.
    - **Stock limits:** at most 10 different offers per order, and 5 keys per offer per user. The 5 counts that user's other active reservations and is checked after the offers are locked, so parallel orders cannot get round it.
-4. `pay` runs in one transaction: lock the order, lock its offers, check it is pending and not expired, then call `PaymentProvider`.
+4. `pay` runs in one transaction: lock the order, lock its offers, check that it is pending, not expired and holds the right number of keys, then call `PaymentProvider`.
    - **Success:** keys become sold, the order becomes paid, and the cart is cleared.
    - **Decline:** the order becomes failed and its keys are released. "Try again" makes a new order, with a new token, from the kept cart.
    - **Cancel:** the order becomes cancelled, its keys are released and the cart is kept.
@@ -127,7 +129,8 @@ frontend/src/
   components/ layout/ product/ search/ checkout/ ui/
   context/    AuthContext, CartContext
   hooks/      useApi, useDebounce
-  pages/      Home, Store, Product, Cart, Checkout, Pay, Order, Orders, Login, Register
+  pages/      Home, Store, Product, Cart, Pay, Order, Orders, Login, Register
+frontend/tests/     the checkout token
 Dockerfile    1) build React  2) PHP + Apache serving both
 CLAUDE.md   README.md
 docs/PLAN.md   docs/DECISIONS.md   docs/ai-chat-history.md
@@ -163,7 +166,7 @@ Every phase ends the same way:
 
 The code walkthroughs and the 3 questions per phase wait until the project is submitted.
 
-**Status:** phases 1 to 4 are done and tested on the live site (2026-12-29). Phase 5 has not started.
+**Status:** phases 1 to 4 are done and tested on the live site (2026-12-29). Phase 5 is built and tested locally (2026-12-30), but not yet on the live site.
 
 | # | Day | Result | How you test it |
 |---|---|---|---|
@@ -200,7 +203,7 @@ The rule: **product keys are only ever encrypted by the app that will decrypt th
 ## Verification
 
 - **Backend tests** (`php artisan test`, on the Neon test branch): filters, search query list, prices tampered with in the browser, changed prices, repeated checkout token, the limit of 5 (also across two orders), the order rate limit, "Expired" status, decline and cancel releasing keys, expired reservations, double payment, order ownership. Two overlapping buyers for the last key, and later the last code use, are tested with separate database connections.
-- **"Try again" test**, once each for decline, cancel and expiry: the old token returns the old order, and a new token creates a new pending order with fresh reservations. The token itself is made in the browser, so a small Vitest test also checks that it stays the same on a double click and changes after each of the three outcomes.
+- **"Try again" test**, once each for decline, cancel and expiry: the old token returns the old order, and a new token creates a new pending order with fresh reservations. The token itself is made in the browser, so a small test with Node's own test runner (`npm test`) also checks that it stays the same on a double click and changes after each of the three outcomes.
 - **Health test:** `/api/health` still succeeds when the database connection is broken.
 - **Safety check:** tests stop immediately unless the test branch is configured, because they erase its data.
 - **Frontend:** `npm run build` with strict TypeScript, plus a browser check of every phase against the screenshots at desktop and mobile widths.

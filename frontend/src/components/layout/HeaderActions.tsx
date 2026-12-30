@@ -59,7 +59,14 @@ function AccountMenu() {
       <div id="account-menu" popover="auto" className="account-menu w-[260px] bg-white p-5 text-black shadow-lg">
         <p className="truncate font-bold">{user!.name}</p>
         <p className="truncate text-sm">{user!.is_demo ? 'Shared by everyone who tries the demo' : user!.email}</p>
-        <button type="button" onClick={logOut} className="mt-4 h-9 w-full bg-accent text-[15px] font-bold hover:brightness-110">
+        <Link
+          to="/orders"
+          onClick={() => document.getElementById('account-menu')?.hidePopover()}
+          className="mt-4 flex h-9 items-center justify-center border border-black text-[15px] font-bold hover:bg-black hover:text-white"
+        >
+          My orders
+        </Link>
+        <button type="button" onClick={logOut} className="mt-[10px] h-9 w-full bg-accent text-[15px] font-bold hover:brightness-110">
           Log out
         </button>
       </div>

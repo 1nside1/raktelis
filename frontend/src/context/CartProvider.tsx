@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import type { OrderData, OrderItemData } from '../api/types'
+import { forgetToken } from '../checkoutToken'
 import { CartContext, MAX_OFFERS, MAX_QUANTITY, readCart, STORAGE_KEY, type AddResult, type CartItem } from './cart'
 
 /** Keeps the cart in localStorage, so it survives a reload and is the same in every tab. */
@@ -45,9 +47,30 @@ export default function CartProvider({ children }: { children: ReactNode }) {
     save(readCart().filter((item) => item.offerId !== offerId))
   }
 
+  function orderEnded(order: OrderData) {
+    const isFromThisCart = forgetToken(order.checkout_token)
+    if (!isFromThisCart || order.status !== 'paid') return
+
+    // Take out what was bought, and keep what was added in the meantime.
+    const bought = (offerId: number) => order.items.find((item) => item.offer_id === offerId)?.quantity ?? 0
+    save(
+      readCart()
+        .map((item) => ({ ...item, quantity: item.quantity - bought(item.offerId) }))
+        .filter((item) => item.quantity > 0),
+    )
+  }
+
+  function putBack(ordered: OrderItemData[]) {
+    const current = readCart()
+    const missing = ordered
+      .filter((item) => !current.some((other) => other.offerId === item.offer_id))
+      .map((item) => ({ offerId: item.offer_id, quantity: item.quantity, price: item.unit_price_cents }))
+    if (missing.length > 0) save([...current, ...missing].slice(0, MAX_OFFERS))
+  }
+
   const count = items.reduce((sum, item) => sum + item.quantity, 0)
 
   return (
-    <CartContext value={{ items, count, add, setQuantity, remove, clear: () => save([]) }}>{children}</CartContext>
+    <CartContext value={{ items, count, add, setQuantity, remove, clear: () => save([]), orderEnded, putBack }}>{children}</CartContext>
   )
 }

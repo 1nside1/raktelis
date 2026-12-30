@@ -35,7 +35,7 @@ class ProductPageTest extends TestCase
         $product = $this->createProduct('Portal', 900, ['list_price_cents' => 1000]);
         $cheapest = $this->createOffer($product, 500);
         $cheapest->keys()->create(['code' => 'DEMO-TWO']);
-        $cheapest->keys()->create(['code' => 'DEMO-SOLD', 'sold_at' => now()]);
+        $this->createKey($cheapest, ['sold_at' => now()]);
         $this->createOffer($product, 100, offer: ['is_active' => false]);
         $this->createOffer($product, 200, key: ['sold_at' => now()]);
         $this->createOffer($product, 300, key: ['reserved_until' => now()->addMinute()]);

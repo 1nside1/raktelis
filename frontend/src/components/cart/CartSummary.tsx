@@ -2,9 +2,12 @@ import { Link } from 'react-router'
 import type { CartQuote } from '../../api/types'
 import { useAuth } from '../../context/auth'
 import { formatPrice } from '../../format'
+import PlaceOrderButton from './PlaceOrderButton'
+
+type Props = { quote: CartQuote; loading: boolean; onOutdated: () => void }
 
 /** The right side of the cart: whose order it is, and what it costs. */
-export default function CartSummary({ quote }: { quote: CartQuote }) {
+export default function CartSummary({ quote, loading: quoteLoading, onOutdated }: Props) {
   const { user, loading } = useAuth()
 
   return (
@@ -38,6 +41,7 @@ export default function CartSummary({ quote }: { quote: CartQuote }) {
             Sign in to check out
           </Link>
         )}
+        {user && <PlaceOrderButton quote={quote} loading={quoteLoading} onOutdated={onOutdated} />}
         <p className="mt-4 flex justify-between text-[13px] leading-[18px]">
           {quote.item_count} {quote.item_count === 1 ? 'item' : 'items'}
           <strong className="text-sm">{formatPrice(quote.total_cents)}</strong>

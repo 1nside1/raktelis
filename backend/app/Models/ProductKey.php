@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['offer_id', 'code', 'reserved_until', 'sold_at'])]
+#[Fillable(['offer_id', 'code', 'order_item_id', 'reserved_until', 'sold_at'])]
 #[Hidden(['code'])]
 #[WithoutTimestamps]
 class ProductKey extends Model
@@ -18,6 +19,12 @@ class ProductKey extends Model
     protected function casts(): array
     {
         return ['code' => 'encrypted', 'reserved_until' => 'datetime', 'sold_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<OrderItem, $this> */
+    public function orderItem(): BelongsTo
+    {
+        return $this->belongsTo(OrderItem::class);
     }
 
     /**

@@ -44,7 +44,7 @@ class CatalogTablesTest extends TestCase
         $before = [Product::count(), Offer::count(), ProductKey::count()];
 
         $sold = ProductKey::first();
-        $sold->update(['sold_at' => now()]);
+        $sold->update(['sold_at' => now(), 'order_item_id' => $this->createOrderItem(Offer::find($sold->offer_id))->id]);
         $this->seed(DatabaseSeeder::class);
 
         // One more key than before: the replacement for the sold one.

@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { OrderData, OrderItemData } from '../api/types'
 
 /** "price" is what the buyer saw when adding it. It only serves to notice a change and is never sent. */
 export type CartItem = { offerId: number; quantity: number; price: number }
@@ -16,6 +17,10 @@ type Cart = {
   setQuantity: (offerId: number, quantity: number) => void
   remove: (offerId: number) => void
   clear: () => void
+  /** Call this for every order that is no longer pending. It does nothing if the order is not from this cart. */
+  orderEnded: (order: OrderData) => void
+  /** Adds the products of an order that was not paid, unless they are still in the cart. */
+  putBack: (items: OrderItemData[]) => void
 }
 
 export const CartContext = createContext<Cart | null>(null)

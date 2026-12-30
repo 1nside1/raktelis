@@ -177,3 +177,29 @@ export function VerifiedIcon(props: IconProps) {
     </Icon>
   )
 }
+
+export function BackIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M22 12H2M9 4.5 2 12l7 7.5" />
+    </Icon>
+  )
+}
+
+export function CardIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="1.5" y="4.5" width="21" height="15" rx="2" />
+      <path d="M1.5 9.5h21M5 15.5h5" />
+    </Icon>
+  )
+}
+
+export function WalletIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M19.5 7V4H4a2 2 0 0 0 0 4h18v12H4a2 2 0 0 1-2-2V6" />
+      <path d="M22 11.5h-5a2.5 2.5 0 0 0 0 5h5" />
+    </Icon>
+  )
+}

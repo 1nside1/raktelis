@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Payment\PaymentProvider;
+use App\Services\Payment\SimulatedPaymentProvider;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -16,7 +18,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Whoever asks for a PaymentProvider gets this one. A real one would replace it here.
+        $this->app->bind(PaymentProvider::class, SimulatedPaymentProvider::class);
     }
 
     /**
@@ -50,5 +53,12 @@ class AppServiceProvider extends ServiceProvider
         $limiter->for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
         $limiter->for('demo', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
         $limiter->for('cart', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
+
+        // User and IP together: people who share the demo account do not use up each other's limit.
+        $limiter->for('place-order', fn (Request $request) => [
+            Limit::perMinute(5)->by("minute:{$request->user()->id}|{$request->ip()}"),
+            Limit::perHour(20)->by("hour:{$request->user()->id}|{$request->ip()}"),
+        ]);
+        $limiter->for('end-order', fn (Request $request) => Limit::perMinute(30)->by("{$request->user()->id}|{$request->ip()}"));
     }
 }

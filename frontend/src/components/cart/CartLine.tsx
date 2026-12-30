@@ -19,7 +19,7 @@ export default function CartLine({ item, line }: { item: CartItem; line: CartLin
     <li className="flex gap-[10px] bg-cart-row max-lg:p-5 lg:min-h-[127px] lg:gap-5">
       <div className={`relative shrink-0 overflow-hidden max-lg:h-[70px] max-lg:w-[50px] lg:w-[90px] ${faded}`}>
         <div className="absolute inset-0">
-          <ProductCover small title={product?.title ?? '?'} url={product?.cover_url ?? null} />
+          <ProductCover size="small" title={product?.title ?? '?'} url={product?.cover_url ?? null} />
         </div>
       </div>
 

@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Render puts a proxy in front of the app. Trust its headers, so Laravel knows the visitor's IP address
         // and that the request used HTTPS.
         $middleware->trustProxies(at: '*');
+
+        // Laravel looks for a route named "login", which we do not have. That page belongs to React.
+        $middleware->redirectGuestsTo('/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // API errors are always JSON, never an HTML page.

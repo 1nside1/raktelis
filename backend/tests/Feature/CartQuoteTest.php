@@ -43,7 +43,7 @@ class CartQuoteTest extends TestCase
     {
         $offer = $this->createOffer($this->createProduct('Portal', null), 500);
         $offer->keys()->create(['code' => 'DEMO-TWO']);
-        $offer->keys()->create(['code' => 'DEMO-RESERVED', 'reserved_until' => now()->addMinute()]);
+        $this->createKey($offer, ['reserved_until' => now()->addMinute()]);
 
         $this->quote([['offer_id' => $offer->id, 'quantity' => 5]])
             ->assertJsonPath('lines.0.quantity', 2)

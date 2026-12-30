@@ -1,30 +1,30 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import CartLine from '../components/cart/CartLine'
 import CartSummary from '../components/cart/CartSummary'
-import Logo from '../components/layout/Logo'
-import SmallFooter from '../components/layout/SmallFooter'
+import CheckoutFrame from '../components/checkout/CheckoutFrame'
+import UnfinishedOrder from '../components/checkout/UnfinishedOrder'
+import { savedToken } from '../checkoutToken'
+import { useAuth } from '../context/auth'
 import { useCart } from '../context/cart'
 import { useCartQuote } from '../hooks/useCartQuote'
 
-/** The cart has its own simple frame, without the menu and the search, as in the design. */
 export default function CartPage() {
+  const { items } = useCart()
+  const { user, loading } = useAuth()
+
+  // Was "Place order" already clicked for this cart? Read once, when the page opens: a click on this page
+  // saves a token too, but then the page knows what is going on.
+  const [token] = useState(() => savedToken(items))
+
+  let content = <CartContent />
+  if (token && loading) content = <div aria-hidden="true" className="h-[300px] animate-pulse bg-bar" />
+  else if (token && user) content = <UnfinishedOrder token={token}>{content}</UnfinishedOrder>
+
   return (
-    <div className="flex min-h-screen flex-col bg-chip text-white lg:bg-brand">
-      <title>My cart | Raktelis</title>
-      <header className="bg-brand lg:bg-bar">
-        <div className="mx-auto flex h-[55px] max-w-[1240px] items-center justify-between px-5 lg:h-[94px]">
-          <Link to="/" aria-label="Raktelis, go to the homepage">
-            <Logo />
-          </Link>
-          <p className="text-sm font-medium">English | EUR</p>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-[1050px] flex-1 lg:px-5 lg:py-10">
-        <CartContent />
-      </main>
-      <SmallFooter className="bg-card py-[30px] text-soft" />
-    </div>
+    <CheckoutFrame title="My cart" step={1}>
+      {content}
+    </CheckoutFrame>
   )
 }
 
@@ -68,7 +68,7 @@ function CartContent() {
   return (
     <div className="grid lg:gap-5 lg:grid-cols-[minmax(0,1fr)_355px] lg:items-start">
       <section className="border-brand bg-bar p-5 max-lg:border-b">
-        <h1 className="mb-5 text-lg leading-[22px] font-bold">My cart</h1>
+        <h1 className="mb-5 text-lg leading-[22px] font-bold max-lg:sr-only">My cart</h1>
         <ul className="grid gap-[10px]" aria-busy={loading}>
           {items.map((item) => {
             // A new item has no line until the server has answered.
@@ -77,7 +77,7 @@ function CartContent() {
           })}
         </ul>
       </section>
-      <CartSummary quote={quote} />
+      <CartSummary quote={quote} loading={loading} onOutdated={retry} />
     </div>
   )
 }

@@ -20,7 +20,7 @@ You need PHP 8.5 with `pdo_pgsql`, Composer, Node 26, and a Neon project with a 
 ## Checks
 
 - `backend/`: `php artisan test`. This erases the `test` branch, and stops if `TEST_DB_URL` is missing or has the same host as `DB_URL`.
-- `frontend/`: `npm run lint` and `npm run build`.
+- `frontend/`: `npm run lint`, `npm test` and `npm run build`.
 
 ## Known limitations
 

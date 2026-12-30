@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Banner;
 use App\Models\Genre;
 use App\Models\HomeBlock;
+use App\Models\Offer;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\HomeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -117,7 +118,8 @@ class HomeTest extends TestCase
         DB::table('home_blocks')->where('type', 'deals')->update(['title' => 'My title', 'position' => 9]);
         Banner::where('position', '>', 1)->delete();
         // A sold key and a changed price: the full seeder would refill and reset these.
-        DB::table('product_keys')->limit(1)->update(['sold_at' => now()]);
+        $itemId = $this->createOrderItem(Offer::first())->id;
+        DB::table('product_keys')->limit(1)->update(['sold_at' => now(), 'order_item_id' => $itemId]);
         DB::table('offers')->where('id', DB::table('offers')->min('id'))->update(['price_cents' => 77777]);
         $before = $this->catalogRows();
 

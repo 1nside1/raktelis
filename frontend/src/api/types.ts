@@ -70,3 +70,31 @@ export type CartLineData = {
   max_quantity: number // 0 means sold out
   total_cents: number
 }
+
+/** "expired" is a pending order whose 15 minutes are over. */
+export type OrderStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'expired'
+
+export type OrderItemData = {
+  offer_id: number
+  name: string // name, seller and price are from the moment the order was placed
+  seller: string
+  unit_price_cents: number
+  quantity: number
+  total_cents: number
+  product: { slug: string; title: string; cover_url: string | null; platform: string; platform_slug: string }
+  keys?: string[] // only from /orders/{id}, and empty until the order is paid
+}
+
+export type OrderData = {
+  id: string
+  checkout_token: string
+  status: OrderStatus
+  total_cents: number
+  created_at: string // "2026-12-30T10:00:00Z"
+  seconds_left: number // time to pay
+  items: OrderItemData[]
+}
+
+export type OrderAnswer = { data: OrderData }
+
+export type OrdersAnswer = { data: OrderData[]; meta: { current_page: number; last_page: number } }
