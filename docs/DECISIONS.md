@@ -106,7 +106,8 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 | Before charging, the order must hold exactly the right number of keys. If not, everything is undone | A wrong state should stop loudly, not deliver too few keys | Trust the reservation: one query less, but a mistake would only be noticed by the buyer |
 | The database itself refuses a sold or reserved key without an order | A second safety net under the PHP code | Rely on PHP only: simpler migration, but a wrong query could lose a key without a trace |
 | The migration frees keys that were marked by hand before orders existed | Otherwise the new rule would make the migration fail, and the site would not start. No order existed, so nobody can have bought them | Stop and ask: safer in a shop with real sales, but here it only blocks the deploy |
-| Keys leave the server only from `GET /orders/{id}` of a paid order, with `Cache-Control: no-store` | One place to check. The history, the payment answer, logs and errors never contain them | Send them with the payment answer too: one request less, but two places to protect |
+| Keys leave the server only from `GET /orders/{id}` of a paid order | One place to check. The history, the payment answer, logs and errors never contain them | Send them with the payment answer too: one request less, but two places to protect |
+| Every answer under `/api/orders` has `Cache-Control: no-store`, set by one middleware on the route group | One rule, also for errors and for order routes we add later | Only on the answer that contains keys: enough for the keys, but easy to forget on a new route |
 | Race tests start real separate PHP processes | Only separate connections can wait for each other's locks | Two requests in one process: faster, but they run one after the other and prove nothing |
 
 ## Search
@@ -158,3 +159,4 @@ These three need an email service, which we left out on purpose.
 - 2026-12-29 (phase 4): built-in sessions replace Sanctum. Added the "Accounts and cart" and "Known limitations" sections, and the accepted weakness of the rate limit. Cards, price box and offers now have cart buttons. No new libraries.
 - 2026-12-29 (phase 4, after the live test): listed the emptied cart after sign-out as a known limitation. The decision itself stays.
 - 2026-12-30 (phase 5): five changes to the plan, marked "changed" in the "Checkout" section, and the decisions on time, tokens, key counts and old keys. No new libraries.
+- 2026-12-30 (phase 5, after the live test): `no-store` now covers all order answers, not only a single order.

@@ -337,9 +337,35 @@ class OrderTest extends TestCase
             $this->assertStringNotContainsString('DEMO-', $answer->getContent());
         }
 
-        $paid = $this->show($order)->assertJsonPath('data.items.0.keys', [$offer->keys()->sole()->code]);
-        $this->assertStringContainsString('no-store', $paid->headers->get('Cache-Control'));
+        $this->show($order)->assertJsonPath('data.items.0.keys', [$offer->keys()->sole()->code]);
         $this->assertStringNotContainsString('DEMO-', DB::table('product_keys')->value('code'));
+    }
+
+    public function test_no_order_answer_may_be_stored_by_the_browser(): void
+    {
+        $offer = $this->offer('Portal', 500, keys: 2);
+        $token = (string) Str::uuid();
+        $order = $this->place([$offer->id => 1], 500, $token);
+
+        $answers = [
+            [201, $order],
+            [200, $this->getJson('/api/orders')],
+            [200, $this->getJson("/api/orders/by-token/{$token}")],
+            [200, $this->show($order)],
+            [200, $this->pay($order)],
+            [200, $this->show($order)], // now with the key
+            [200, $this->cancel($order)],
+            [404, $this->getJson('/api/orders/'.Str::uuid())],
+            [409, $this->place([$offer->id => 1], 1)],
+            [422, $this->postJson('/api/orders')],
+        ];
+        $this->app['auth']->forgetGuards();
+        $answers[] = [401, $this->getJson('/api/orders')];
+
+        foreach ($answers as [$status, $answer]) {
+            $answer->assertStatus($status);
+            $this->assertStringContainsString('no-store', $answer->headers->get('Cache-Control'), "The answer with status {$status}");
+        }
     }
 
     public function test_an_error_shows_no_key_in_the_answer_or_the_log(): void

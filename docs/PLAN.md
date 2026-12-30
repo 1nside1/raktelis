@@ -166,7 +166,7 @@ Every phase ends the same way:
 
 The code walkthroughs and the 3 questions per phase wait until the project is submitted.
 
-**Status:** phases 1 to 4 are done and tested on the live site (2026-12-29). Phase 5 is built and tested locally (2026-12-30), but not yet on the live site.
+**Status:** phases 1 to 4 (2026-12-29) and phase 5 (2026-12-30) are done and tested on the live site. Phase 6 has not started.
 
 | # | Day | Result | How you test it |
 |---|---|---|---|

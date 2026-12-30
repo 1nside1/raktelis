@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\NeverStore;
 use App\Http\Middleware\UseVisitorIp;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Laravel looks for a route named "login", which we do not have. That page belongs to React.
         $middleware->redirectGuestsTo('/login');
+
+        // Laravel sorts middleware and would run sign-in first, so a 401 would miss NeverStore's header.
+        // EncryptCookies is the first step of "web".
+        $middleware->prependToPriorityList(before: EncryptCookies::class, prepend: NeverStore::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // API errors are always JSON, never an HTML page.

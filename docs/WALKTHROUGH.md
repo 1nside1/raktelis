@@ -368,7 +368,7 @@ The database has the last word: `user_id` and `checkout_token` together must be 
 
 - **Only you.** Every query starts with `$request->user()->orders()`, so it searches only in your own orders. Another user's order gives 404, the same answer as for an order that does not exist.
 - **Only when paid,** and only in one place: [OrderWithKeysResource.php](../backend/app/Http/Resources/OrderWithKeysResource.php). The history uses [OrderResource.php](../backend/app/Http/Resources/OrderResource.php), which has no keys.
-- **No copies.** `Cache-Control: no-store` tells the browser not to save the answer. Keys are encrypted in the database, and error messages contain only ids and numbers.
+- **No copies.** `Cache-Control: no-store` tells the browser not to save the answer. [NeverStore.php](../backend/app/Http/Middleware/NeverStore.php) adds it to every answer under `/api/orders`. It is a **middleware**: code that runs around the controller. It runs around all the others, so it also covers errors such as 401 and 404. Laravel sorts middleware by its own list and first put the sign-in check in front of it. A test found this, and one line in [bootstrap/app.php](../backend/bootstrap/app.php) fixes the order. Keys are encrypted in the database, and error messages contain only ids and numbers.
 - **The demo account is shared.** Everyone who uses the demo button sees the same orders and demo keys. The page says so.
 
 ### Keys that were marked before there were orders

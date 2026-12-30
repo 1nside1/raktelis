@@ -6,6 +6,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
+use App\Http\Middleware\NeverStore;
 use Illuminate\Support\Facades\Route;
 
 // No throttle here: rate limiting uses the cache, and this check must not depend on it.
@@ -36,7 +37,8 @@ Route::middleware('web')->prefix('auth')->group(function () {
 });
 
 // "auth" answers 401 to guests. whereUuid answers 404 to an id that is not a UUID.
-Route::middleware(['web', 'auth'])->prefix('orders')->group(function () {
+// NeverStore runs first (see bootstrap/app.php), so it also covers the errors of everything after it.
+Route::middleware([NeverStore::class, 'web', 'auth'])->prefix('orders')->group(function () {
     Route::get('/', [OrderController::class, 'index']);
     Route::post('/', [OrderController::class, 'store'])->middleware('throttle:place-order');
     Route::get('/by-token/{token}', [OrderController::class, 'byToken'])->whereUuid('token');

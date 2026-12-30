@@ -10,7 +10,6 @@ use App\Http\Resources\OrderWithKeysResource;
 use App\Models\Order;
 use App\Services\Checkout\OrderPayer;
 use App\Services\Checkout\OrderPlacer;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -24,12 +23,11 @@ class OrderController extends Controller
         );
     }
 
-    public function show(Request $request, string $id): JsonResponse
+    public function show(Request $request, string $id): OrderWithKeysResource
     {
-        $order = $request->user()->orders()->with([...OrderResource::WITH, 'items.keys'])->findOrFail($id);
-
-        // no-store: the browser must not keep a copy of the keys.
-        return (new OrderWithKeysResource($order))->response()->header('Cache-Control', 'no-store');
+        return new OrderWithKeysResource(
+            $request->user()->orders()->with([...OrderResource::WITH, 'items.keys'])->findOrFail($id)
+        );
     }
 
     /** Did "Place order" work? The cart asks this after a lost connection or a reload. */
