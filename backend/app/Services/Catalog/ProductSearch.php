@@ -70,10 +70,19 @@ class ProductSearch
         return $this->filter($filters)->whereNotNull('stock.price_cents')->with(['platform', 'region']);
     }
 
-    /** One product with its current price, or null. */
+    /** One product with its current price and the number of its other versions, or null. */
     public function find(string $slug): ?Product
     {
-        return $this->filter([])->with(['platform', 'region', 'genre'])->firstWhere('products.slug', $slug);
+        // The same rule as versions() below, counted inside the same query.
+        $versions = Product::from('products as others')
+            ->selectRaw('count(*)')
+            ->whereColumn('others.title', 'products.title')
+            ->whereColumn('others.id', '!=', 'products.id');
+
+        return $this->filter([])
+            ->addSelect(['versions_count' => $versions])
+            ->with(['platform', 'region', 'genre'])
+            ->firstWhere('products.slug', $slug);
     }
 
     /**

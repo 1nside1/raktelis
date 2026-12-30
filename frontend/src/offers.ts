@@ -29,3 +29,9 @@ export function sortOffers(offers: OfferData[], sort: string): OfferData[] {
 export function bestOfferId(offers: OfferData[]): number | null {
   return offers.length > 1 ? sortOffers(offers, '')[0].id : null
 }
+
+/** The link under the price. While the offers are loading, or if they failed, it has no number. */
+export function offersLabel(count?: number): string {
+  if (!count) return 'See all offers'
+  return count === 1 ? 'See the offer' : `See all ${count} offers`
+}

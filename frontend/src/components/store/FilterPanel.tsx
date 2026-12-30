@@ -1,6 +1,6 @@
 import { useState, type FocusEvent, type FormEvent, type ReactNode } from 'react'
 import type { FilterGroup, FilterOption, FilterOptions } from '../../api/types'
-import { FILTER_GROUPS } from '../../filterGroups'
+import { FILTER_GROUPS, usefulOptions } from '../../filterGroups'
 import { useStoreFilters } from '../../hooks/useStoreFilters'
 import { sortChoices } from '../../sorts'
 import { ChevronIcon } from '../ui/icons'
@@ -13,11 +13,17 @@ export default function FilterPanel({ options, only }: { options: FilterOptions;
     <div className="divide-y-2 divide-brand bg-panel">
       {!only && <SortChoices />}
       {!only && <PriceFilter />}
-      {FILTER_GROUPS.filter(({ group }) => !only || group === only).map(({ group, title }) => (
-        <Section key={group} title={title} chosenCount={selected(group).length}>
-          <Choices group={group} options={options[group]} />
-        </Section>
-      ))}
+      {FILTER_GROUPS.filter(({ group }) => !only || group === only).map(({ group, title }) => {
+        const useful = usefulOptions(options[group], selected(group))
+        // Gift cards have no genre, for example. An empty group helps nobody.
+        if (useful.length === 0) return null
+
+        return (
+          <Section key={group} title={title} chosenCount={selected(group).length}>
+            <Choices group={group} options={useful} />
+          </Section>
+        )
+      })}
     </div>
   )
 }
@@ -47,13 +53,10 @@ function Choices({ group, options }: { group: FilterGroup; options: FilterOption
   const [showAll, setShowAll] = useState(false)
   const chosen = selected(group)
 
-  // Choices without products are hidden, unless they are ticked: then you must be able to untick them.
-  const useful = options.filter((option) => option.count > 0 || chosen.includes(option.slug))
-  const visible = showAll ? useful : useful.slice(0, 8)
+  const visible = showAll ? options : options.slice(0, 8)
 
   return (
     <>
-      {useful.length === 0 && <p className="text-sm text-soft">Nothing to choose</p>}
       {visible.map((option) => (
         <label key={option.slug} className="group/choice flex cursor-pointer items-center gap-[15px] py-[7px] text-sm font-medium">
           <input
@@ -66,9 +69,9 @@ function Choices({ group, options }: { group: FilterGroup; options: FilterOption
           <span className="ml-auto text-soft">{option.count}</span>
         </label>
       ))}
-      {useful.length > 8 && (
+      {options.length > 8 && (
         <button type="button" onClick={() => setShowAll(!showAll)} className="mt-2 flex items-center gap-1 text-sm font-bold text-accent">
-          {showAll ? 'Show less' : `${useful.length - 8} more`}
+          {showAll ? 'Show less' : `${options.length - 8} more`}
           <ChevronIcon className={`size-3 ${showAll ? 'rotate-180' : ''}`} />
         </button>
       )}

@@ -28,7 +28,11 @@ export default function CartSummary({ quote, loading: quoteLoading, onOutdated }
               <Link to="/register" state={{ from: '/cart' }} className="text-accent hover:underline">
                 Create one
               </Link>{' '}
-              or use the demo account.
+              or{' '}
+              <Link to="/login" state={{ from: '/cart' }} className="text-accent hover:underline">
+                use the demo account
+              </Link>
+              .
             </p>
           )}
         </div>

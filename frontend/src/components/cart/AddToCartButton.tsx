@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { MAX_OFFERS, MAX_QUANTITY, useCart, type AddResult } from '../../context/cart'
 import { AddToCartIcon, CheckIcon } from '../ui/icons'
 
@@ -12,8 +13,7 @@ type Props = {
   className?: string
 }
 
-const MESSAGES: Record<AddResult, string> = {
-  added: 'Added to cart',
+const PROBLEMS: Record<Exclude<AddResult, 'added'>, string> = {
   'max-quantity': `At most ${MAX_QUANTITY} of one offer`,
   'cart-full': `At most ${MAX_OFFERS} different offers`,
 }
@@ -22,11 +22,11 @@ export default function AddToCartButton({ offerId, price, name, icon = false, cl
   const cart = useCart()
   const [result, setResult] = useState<AddResult | null>(null)
 
-  // The message disappears after 2 seconds. A new click makes a new object, so the time starts again.
+  // The message disappears after 5 seconds. Every click starts the time again.
   const [clicks, setClicks] = useState(0)
   useEffect(() => {
     if (clicks === 0) return
-    const timer = setTimeout(() => setResult(null), 2000)
+    const timer = setTimeout(() => setResult(null), 5000)
     return () => clearTimeout(timer)
   }, [clicks])
 
@@ -45,8 +45,16 @@ export default function AddToCartButton({ offerId, price, name, icon = false, cl
         {icon ? result === 'added' ? <CheckIcon className="size-5" /> : <AddToCartIcon /> : result === 'added' ? 'Added' : 'Add to cart'}
       </button>
       {/* Always on the page, so a screen reader notices when the text changes. */}
-      <span role="status" className={result && result !== 'added' ? 'absolute right-0 bottom-full z-10 mb-1 w-max bg-white px-2 py-1 text-xs font-bold text-black' : 'sr-only'}>
-        {result && MESSAGES[result]}
+      <span role="status" className={result ? 'cart-message absolute right-0 bottom-full z-10 mb-1 w-max bg-white px-2 py-1 text-xs font-bold text-black' : 'sr-only'}>
+        {result === 'added' && (
+          <>
+            <span className="sr-only">Added to cart. </span>
+            <Link to="/cart" className="underline hover:no-underline">
+              View cart
+            </Link>
+          </>
+        )}
+        {result && result !== 'added' && PROBLEMS[result]}
       </span>
     </div>
   )

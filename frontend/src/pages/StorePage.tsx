@@ -10,7 +10,7 @@ import Pagination from '../components/store/Pagination'
 import SortSelect from '../components/store/SortSelect'
 import Drawer from '../components/ui/Drawer'
 import { ChevronIcon, FilterIcon } from '../components/ui/icons'
-import { FILTER_GROUPS } from '../filterGroups'
+import { FILTER_GROUPS, usefulOptions } from '../filterGroups'
 import { useApi } from '../hooks/useApi'
 import { useStoreFilters } from '../hooks/useStoreFilters'
 import { searchLink } from '../links'
@@ -72,7 +72,7 @@ export default function StorePage() {
                 Sort and filter{chosenCount > 0 && ` (${chosenCount})`}
               </button>
               <span className="h-7 border-l border-white" />
-              {FILTER_GROUPS.map(({ group, label }) => (
+              {FILTER_GROUPS.filter(({ group }) => !filters.data || usefulOptions(filters.data[group], selected(group)).length > 0).map(({ group, label }) => (
                 <button key={group} type="button" onClick={() => setOpenPanel(group)} className={pill}>
                   {label}
                   {selected(group).length > 0 && ` (${selected(group).length})`}

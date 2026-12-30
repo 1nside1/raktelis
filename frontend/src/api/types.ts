@@ -51,6 +51,7 @@ export type ProductDetails = ProductCardData & {
   developer: string | null
   publisher: string | null
   release_date: string | null // "2015-04-14"
+  versions_count: number // how many other versions there are
 }
 
 export type OfferData = {

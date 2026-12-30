@@ -41,6 +41,8 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
         </h3>
         <p className={`mt-[5px] text-xs leading-[18px] font-bold uppercase ${regionColor} ${faded}`}>
           {product.region.name}
+          {/* On narrow phones the cover is too small for its platform bar. */}
+          <span className="font-medium text-muted normal-case min-[410px]:hidden"> · {product.platform}</span>
         </p>
 
         <div className="mt-auto flex items-end justify-between md:mt-1 md:block">

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { OfferData } from '../src/api/types.ts'
-import { bestOfferId, sortOffers } from '../src/offers.ts'
+import { bestOfferId, offersLabel, sortOffers } from '../src/offers.ts'
 
 function offer(id: number, price: number, rating: number, sales: number): OfferData {
   const seller = { name: `Seller ${id}`, rating, sales_count: sales, is_verified: true }
@@ -43,4 +43,11 @@ test('the best price stays on the same offer in every order, also when two are e
 test('one offer or none has no best price', () => {
   assert.equal(bestOfferId([offers[0]]), null)
   assert.equal(bestOfferId([]), null)
+})
+
+test('the link to the offers says how many there are, once that is known', () => {
+  assert.equal(offersLabel(undefined), 'See all offers')
+  assert.equal(offersLabel(0), 'See all offers')
+  assert.equal(offersLabel(1), 'See the offer')
+  assert.equal(offersLabel(4), 'See all 4 offers')
 })

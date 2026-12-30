@@ -6,7 +6,7 @@ type Props = { title: string; url: string | null; size?: keyof typeof TEXT }
 /** How big the text on a drawn cover is. "Amount" is the value of a gift card. */
 const TEXT = {
   large: { name: 'px-1 text-[11px] leading-[14px] min-[410px]:pb-6 md:px-5 md:pb-16 md:text-xl md:leading-7', amount: 'text-sm leading-[17px] md:text-[28px] md:leading-8' },
-  small: { name: 'px-1 text-[9px] leading-3 lg:text-xs', amount: 'text-[13px] leading-4 lg:text-base lg:leading-5' },
+  small: { name: 'text-[8px] leading-[10px] lg:px-1 lg:text-xs', amount: 'text-[11px] leading-3 lg:text-base lg:leading-5' },
   tiny: { name: 'px-[2px] text-[8px] leading-[10px]', amount: 'text-[11px] leading-3' },
 }
 

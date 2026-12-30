@@ -28,6 +28,7 @@ class ProductPageTest extends TestCase
             'release_date' => '2007-10-10',
             'price_cents' => 500,
             'discount_percent' => 50,
+            'versions_count' => 0,
         ]]);
     }
 
@@ -75,6 +76,8 @@ class ProductPageTest extends TestCase
 
         $this->assertSame(['doom-turkey', 'doom-xbox', 'doom-psn'], $versions->json('data.*.slug'));
         $this->assertSame([300, 900, null], $versions->json('data.*.price_cents'));
+        $this->getJson('/api/products/doom')->assertJsonPath('data.versions_count', 3);
+        $this->getJson('/api/products/doom-eternal')->assertJsonPath('data.versions_count', 0);
         $versions->assertJsonPath('data.1.platform', 'Xbox Live')->assertJsonPath('data.1.region.slug', 'europe');
 
         $this->getJson('/api/products/doom-eternal/versions')->assertOk()->assertExactJson(['data' => []]);

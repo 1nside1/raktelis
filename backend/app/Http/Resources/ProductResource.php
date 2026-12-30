@@ -19,6 +19,7 @@ class ProductResource extends ProductCardResource
             'developer' => $this->developer,
             'publisher' => $this->publisher,
             'release_date' => $this->release_date?->toDateString(),
+            'versions_count' => $this->versions_count, // so the page can keep their place free
         ];
     }
 }

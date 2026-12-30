@@ -1,11 +1,12 @@
 import { Link } from 'react-router'
 import type { ProductDetails } from '../../api/types'
 import AddToCartButton from '../cart/AddToCartButton'
+import { offersLabel } from '../../offers'
 import { SoldOutIcon } from '../ui/icons'
 import Price from './Price'
 
-/** The current price, or what to do when the product is sold out. */
-export default function PriceBox({ product }: { product: ProductDetails }) {
+/** The current price, or what to do when the product is sold out. The offers arrive later than the product. */
+export default function PriceBox({ product, offerCount }: { product: ProductDetails; offerCount?: number }) {
   const link = 'block border-t border-brand py-3 text-center text-[15px] text-accent hover:underline'
 
   if (product.price_cents === null) {
@@ -38,7 +39,7 @@ export default function PriceBox({ product }: { product: ProductDetails }) {
         <AddToCartButton offerId={product.offer_id!} price={product.price_cents} name={product.name} className="mt-5" />
       </div>
       <Link to="#offers" className={link}>
-        See all offers
+        {offersLabel(offerCount)}
       </Link>
     </section>
   )

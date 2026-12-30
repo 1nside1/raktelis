@@ -642,6 +642,8 @@ Elden Ring is sold for Steam and Xbox, in several regions. Each is its own produ
 
 **It always takes 4 queries:** the product, its versions, their platforms, their regions. A test compares 1 version with 5.
 
+**Why nothing jumps:** the versions can arrive later than the rest. The product itself already says how many there are (`versions_count`), so the page draws that many grey blocks, each as high as a real one. If the number is 0, it draws nothing.
+
 **If this request fails,** only this part shows "could not be loaded" with "Try again". You can still buy.
 
 ### Sorting offers and "Best price"
@@ -660,3 +662,11 @@ The sort list looks like the one in the store, because both use [SortMenu.tsx](.
 - [offers.test.ts](../frontend/tests/offers.test.ts): every order, equal values, and that the mark stays on the same offer.
 - [catalogMemory.test.ts](../frontend/tests/catalogMemory.test.ts): public answers are remembered. Orders, sign-in and the cart never are.
 - [coverStyle.test.ts](../frontend/tests/coverStyle.test.ts): which titles have a value, and that related products look alike.
+
+### Small polish
+
+- **"View cart".** [AddToCartButton.tsx](../frontend/src/components/cart/AddToCartButton.tsx) shows the link for 5 seconds after "Added". It lies above the button with `absolute`, so it takes no space and nothing moves. A card stays open as long as it has such a message: `:has(.cart-message)` in `index.css`.
+- **"See all 4 offers".** The offers arrive after the product. Until then, or if they fail, the link has no number (`offersLabel` in [offers.ts](../frontend/src/offers.ts)).
+- **No empty filter groups.** `usefulOptions` in [filterGroups.ts](../frontend/src/filterGroups.ts) keeps the choices that have products or are ticked. If none is left, the whole group is hidden, such as "Genre" for gift cards.
+- **Loading.** [ProductSkeleton.tsx](../frontend/src/components/product/ProductSkeleton.tsx) uses the same `.product-layout` as the real page, so the grey blocks are where the picture, price and offers will be.
+- **Shared links.** The `og:` lines in [index.html](../frontend/index.html) are read by programs such as Slack. They do not run React, so these lines must already be in the file. The picture is `frontend/public/share.jpg`.

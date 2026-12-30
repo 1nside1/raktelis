@@ -8,6 +8,7 @@ import PriceBox from '../components/product/PriceBox'
 import ProductCover from '../components/product/ProductCover'
 import ProductFacts from '../components/product/ProductFacts'
 import ProductInfo from '../components/product/ProductInfo'
+import ProductSkeleton from '../components/product/ProductSkeleton'
 import ProductVersions from '../components/product/ProductVersions'
 import { useApi } from '../hooks/useApi'
 import NotFoundPage from './NotFoundPage'
@@ -47,18 +48,20 @@ function ProductContent({ slug }: { slug: string }) {
     )
   }
 
+  const frame = 'mx-auto w-full max-w-[1400px] px-5 pt-5 pb-10 lg:pt-[25px]'
+
   if (!details.data) {
     return (
-      <Container>
-        <div aria-hidden="true" className="h-[600px] animate-pulse bg-bar" />
-      </Container>
+      <div className={frame}>
+        <ProductSkeleton />
+      </div>
     )
   }
 
   const product = details.data.data
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-5 pt-5 pb-10 lg:pt-[25px]">
+    <div className={frame}>
       <title>{`${product.name} | Raktelis`}</title>
       <Breadcrumbs product={product} />
 
@@ -69,10 +72,10 @@ function ProductContent({ slug }: { slug: string }) {
         </div>
         <h1 className="font-bold [grid-area:title] max-lg:leading-6 lg:text-[26px] lg:leading-[33px]">{product.name}</h1>
         <div className="[grid-area:price] max-lg:-mx-5">
-          <PriceBox product={product} />
+          <PriceBox product={product} offerCount={offers.data?.data.length} />
         </div>
         <div className="grid gap-[30px] [grid-area:facts] lg:self-center">
-          <ProductVersions versions={versions} />
+          <ProductVersions count={product.versions_count} versions={versions} />
           <ProductFacts product={product} />
         </div>
         <div id="offers" className="scroll-mt-20 [grid-area:offers] max-lg:-mx-5">
