@@ -6,8 +6,13 @@ import Header from './Header'
 export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col bg-brand text-white">
+      {/* For the keyboard: the first Tab shows it, and Enter jumps over the menu. */}
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:bg-accent focus:px-5 focus:py-3 focus:font-bold focus:text-black">
+        Skip to content
+      </a>
       <Header />
-      <main className="flex-1">
+      {/* tabIndex -1: the link can move the focus here, but the Tab key does not stop here. */}
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <Outlet />
       </main>
       <Footer />

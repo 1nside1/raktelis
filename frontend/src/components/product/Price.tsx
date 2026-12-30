@@ -7,7 +7,7 @@ export default function Price({ price, listPrice, discount, large = false }: Pro
   return (
     <>
       {listPrice !== null && (
-        <p className="text-xs leading-[18px] font-bold text-muted">
+        <p className="text-xs leading-[18px] font-bold text-soft">
           <s>{formatPrice(listPrice)}</s> <span className="text-discount">-{discount}%</span>
         </p>
       )}

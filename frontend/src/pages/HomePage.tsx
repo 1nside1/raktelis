@@ -24,6 +24,7 @@ export default function HomePage() {
 
   return (
     <>
+      <title>Games, gift cards and top-ups | Raktelis</title>
       <h1 className="sr-only">Raktelis: games, gift cards and top-ups</h1>
       {data?.data.map((block) => (
         <HomeBlock key={block.type} block={block} />

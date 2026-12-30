@@ -125,7 +125,7 @@ function SearchForm({ current, onClose }: Props & { current: string }) {
             autoComplete="off"
             enterKeyHint="search" // the label of the Enter key on phones
             placeholder="Search for games, top-ups and more"
-            className="min-w-0 flex-1 font-bold outline-none placeholder:text-soft/70 lg:text-[19px]"
+            className="min-w-0 flex-1 font-bold outline-none placeholder:text-soft/90 lg:text-[19px]"
           />
           {text && (
             <button type="button" onClick={clear} aria-label="Clear search" className="p-1">

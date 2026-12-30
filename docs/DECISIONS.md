@@ -24,7 +24,7 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 | PHP 8.5 with Apache in Docker | Same PHP version as Herd, and one process to configure | Nginx + PHP-FPM: lighter under load, but two processes |
 | Separate Neon branches for dev and test | Tests erase their data and need real Postgres features | SQLite: faster, but no `pg_trgm` or real row locks |
 | Production is seeded inside Render | Product keys are encrypted with `APP_KEY`, so the app that decrypts them must also encrypt them | Seeding from a PC: no redeploy, but the production key and database URL would sit on that PC |
-| `/api/health` makes no database call; `/api/health/db` does | An uptime monitor can call the first without keeping Neon awake | One combined check: simpler, but it wakes the database every time |
+| `/api/health` makes no database call; `/api/health/db` does | Our uptime monitor (UptimeRobot) calls the first, which keeps the site awake but lets Neon sleep | One combined check: simpler, but it wakes the database every time |
 | One endpoint per homepage block | A slow or broken block does not affect the others | One `/home` response: fewer requests, but blocks fail together |
 | Rate limits count in a file cache on the server. We accept that requests at exactly the same moment are sometimes not counted (about 1 in 20 in our live test) | Simple, and does not wake the database. A visitor gets a few requests more than the limit, never unlimited ones | Database cache: counts survive a restart, but every limited request queries Neon. Redis: counts exactly, but is another service to run |
 | The visitor's IP address comes from Cloudflare's `CF-Connecting-IP` header, and the `X-Forwarded-For` that arrives is thrown away | Cloudflare writes this header and answers 403 if a visitor sends it (checked on the live site), so it cannot be faked | The first address in `X-Forwarded-For`: works on any host, but a visitor can write anything there. Our choice depends on Cloudflare being in front: without it, visitors could fake the header, so moving to another host means changing it |
@@ -70,7 +70,7 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 
 | Decision | Why | Alternative and trade-off |
 |---|---|---|
-| Only `/api/auth/*` uses the session. The store, `/api/health` and `/api/cart/quote` do not | Visitors who only look around create no session rows, and the health check stays independent of the database | Session on every route: one rule for all, but every request reads and writes the session table |
+| Only `/api/auth/*` and `/api/orders` use the session. The store, `/api/health` and `/api/cart/quote` do not | Products and prices load without session queries, and the health check stays independent of the database. A guest still gets one session row, because React asks `/api/auth/me` who is signed in when the page opens | Session on every route: one rule for all, but every request reads and writes the session table |
 | Every POST that uses the session has CSRF protection. Without a valid token or the browser's own "same site" mark, the answer is 419 | Another website cannot sign a visitor in or out | Trust `SameSite=Lax` alone: no token code, but only one layer of protection |
 | Signing in makes a new session id and deletes the old session. Signing out ends the session. On Render the cookie is Secure, HttpOnly and SameSite=Lax | An id that someone knew before sign-in is worthless afterwards | Keep the id: less code, but open to session fixation |
 | 5 sign-in attempts per minute for each email and IP together, and 20 per IP for all emails | A stranger who guesses wrong locks out only themselves, not the owner of the account | Per email only: stops an attack from many addresses, but anyone could lock another person out. Ours does not stop a guesser who has many addresses |
@@ -173,13 +173,14 @@ A complete search takes 1 to 5 ms in Postgres. The longest one we allow, 100 cha
 
 `SearchListTest` keeps 41 real searches with their results, including these weak spots.
 
-## Discount codes (optional, last phase)
+## Finishing touches (phase 7)
 
-- Percentage or fixed amount, expiry date, minimum order and usage limit.
-- The server validates the code and calculates the total in integer cents, never below zero.
-- The limit is checked inside the payment transaction, with the code row locked, so two buyers cannot both take the last use.
-- A failed payment does not use up the code.
-- No code field is shown until this works.
+| Decision | Why | Alternative and trade-off |
+|---|---|---|
+| Three security headers in `docker/apache.conf`: `nosniff`, `frame-ancestors 'none'` and `Referrer-Policy`. PHP no longer tells its version | Apache sends them with every answer, also with files that never reach Laravel. No other website can show ours in a frame | A Laravel middleware: easy to test with PHPUnit, but it would miss the JavaScript, CSS and fonts. A full Content-Security-Policy that lists every allowed source: stronger, but one forgotten source breaks images or fonts |
+| Files in `/assets` are kept by the browser for a year. The rule is for the folder, not for the address | Their names change with their content, so an old copy is never wrong. A file that is gone gets `index.html` instead, and that must not be kept | A rule for the address `/assets/...`: looks the same, but the browser could keep the wrong page for a year |
+| GTA V sells more than Minecraft in our made-up numbers, set by a migration | The first card on the homepage has a picture. The migration changes one number of one product, and runs by itself on Render | Run the seeder: no migration, but it also rewrites products and prices and tops up keys. Our own Minecraft picture: we may not use the official one |
+| The sign-in fields keep their names inside the field, as in the design, now in a lighter colour | Close to the design, and screen readers get the name from `aria-label` | A label above each field: still visible while you type, but different from the design |
 
 ## Deliberate scope cuts
 
@@ -188,6 +189,7 @@ The brief says a few features done extensively beat many minimal ones. These are
 - Wishlist
 - Product reviews
 - Cashback and wallet
+- Discount codes. They were planned as an optional last phase, and cut on 2026-12-30. They would add a table, three order columns and new rules inside the payment transaction, just before the deadline. Checkout is complete without them, and a mistake there would cost more than the feature is worth
 - Social login
 - Password reset and all emails
 - Seller and admin panels
@@ -218,3 +220,4 @@ These three need an email service, which we left out on purpose.
 - 2026-12-30 (phase 5): five changes to the plan, marked "changed" in the "Checkout" section, and the decisions on time, tokens, key counts and old keys. No new libraries.
 - 2026-12-30 (phase 5, after the live test): `no-store` now covers all order answers, not only a single order.
 - 2026-12-30 (phase 6): the "Search" section now has all decisions, measurements and known weak spots. New: the `platforms.aliases` column, a new form of `search_text`, "Best match" as the default order of a search. No new tables, indexes or libraries.
+- 2026-12-30 (phase 7): added the "Finishing touches" section. Discount codes are now a deliberate scope cut. Corrected the session decision: a guest does get a session row. No new libraries.

@@ -198,7 +198,7 @@ HTTP forgets you after every request. A **session** is a row in the `sessions` t
 - **Signing out** deletes the session on the server (`invalidate()`), so a copied cookie stops working too.
 - **After a reload** React has forgotten everything. `AuthProvider` asks `/api/auth/me` who is signed in.
 
-In [api.php](../backend/routes/api.php), only the `/auth` routes have the `web` middleware, which starts sessions. The store and `/api/health` never touch them.
+In [api.php](../backend/routes/api.php), only the `/auth` and `/orders` routes have the `web` middleware, which starts sessions. The routes for products and `/api/health` never touch them. A guest still gets a session row, because `AuthProvider` asks `/api/auth/me` when the page opens.
 
 ### CSRF: why a POST needs a token
 
@@ -537,3 +537,53 @@ No, and that is fine. We have an index for `search_text`, but Postgres prefers t
 - [SearchListTest.php](../backend/tests/Feature/SearchListTest.php): 41 real searches with the results they must give, including words that must find nothing. If you change the threshold, this list shows what got better or worse.
 
 We changed ten rules on purpose, one at a time. At first, a threshold of 0.40 instead of 0.35 passed the list unnoticed. So we added `stem gift card` and `dark sols 3`, which work only with a threshold below 0.40. Now the list notices every one of the ten changes.
+
+## Phase 7: finishing touches
+
+No new features. These are small fixes from a review of the whole project.
+
+### Security headers
+
+A **header** is a line of information that the server sends along with a page. [apache.conf](../docker/apache.conf) adds three to every answer:
+
+| Header | What it tells the browser |
+|---|---|
+| `X-Content-Type-Options: nosniff` | A file is only what its type says. A text is never run as a script |
+| `Content-Security-Policy: frame-ancestors 'none'` | No other website may show ours inside a frame. Otherwise it could put our "Pay" button under a button of its own. That trick is called clickjacking |
+| `Referrer-Policy: strict-origin-when-cross-origin` | When the browser loads an image from Steam, Steam sees only our domain, not which page you are on |
+
+They are in Apache and not in Laravel, because Apache sends the JavaScript, CSS and fonts without asking Laravel.
+
+The [Dockerfile](../Dockerfile) also sets `expose_php = Off`, so answers no longer name our PHP version.
+
+### Files the browser keeps
+
+Vite gives each built file a name made from its content, such as `index-CylNaxt_.js`. If the content changes, so does the name. So the browser may keep a file for a year (`max-age=31536000`) and never ask again (`immutable`). `index.html` is always checked, and it names the newest files.
+
+There is one trap. An address whose file is gone, such as `/assets/old.js`, gets `index.html` (see "Opening an address such as `/store` directly" in phase 1). With a rule for the **address**, the browser would keep that wrong page for a year. Our rule is for the **folder** on the disk, so it counts only for files that are really there.
+
+### The first card has a picture
+
+Minecraft was the best seller but has no cover image. The migration [put_a_cover_first.php](../backend/database/migrations/2027_01_03_000000_put_a_cover_first.php) sets the `sold_count` of one GTA V product to 9900, which is more than Minecraft's 9800.
+
+Render runs it by itself at the next deploy. It is one `UPDATE` on one row of `products`, so offers, keys and orders are not touched. The seeder is **not** needed. A test in [HomeTest.php](../backend/tests/Feature/HomeTest.php) compares all catalog tables before and after.
+
+### Small fixes in React
+
+- **Tab titles.** The homepage, the store, a search and "Page not found" now have their own `<title>`. React moves it to the top of the document by itself.
+- **"Skip to content"** in [Layout.tsx](../frontend/src/components/layout/Layout.tsx). It is hidden until you press Tab. Then Enter jumps over the menu. `tabIndex={-1}` lets the link move the focus to `<main>`, without making it a stop for the Tab key.
+- **`/store?page=999`** says that the page does not exist and links to page 1. The search and filters stay.
+- **One list of filters** in [filterGroups.ts](../frontend/src/filterGroups.ts), instead of three copies.
+- **Lighter text** where the contrast was below 4.5 to 1, the limit for normal text in the accessibility guidelines (WCAG AA).
+
+### Why `useEffect` has a list at the end
+
+```tsx
+useEffect(() => {
+  if (order && order.status !== 'pending') orderEnded(order)
+}, [order, orderEnded])
+```
+
+The list says **when** the effect runs: after the first display, and when something in the list has changed. Without it, the effect runs every time the page is drawn. That worked here, because `orderEnded` does nothing the second time, but it was extra work and hard to explain.
+
+The rule: everything the effect uses from the component belongs in the list. [CartPage.tsx](../frontend/src/pages/CartPage.tsx) and [UnfinishedOrder.tsx](../frontend/src/components/checkout/UnfinishedOrder.tsx) follow it too.

@@ -21,7 +21,7 @@ export default function UnfinishedOrder({ token, children }: { token: string; ch
 
   useEffect(() => {
     if (order && order.status !== 'pending') orderEnded(order)
-  })
+  }, [order, orderEnded])
 
   async function cancel() {
     setBusy(true)

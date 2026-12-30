@@ -131,13 +131,30 @@ class HomeTest extends TestCase
         $this->assertSame(5, HomeBlock::count());
     }
 
+    public function test_the_cover_migration_changes_one_product_and_nothing_else(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $migration = require database_path('migrations/2027_01_03_000000_put_a_cover_first.php');
+        $seeded = $this->catalogRows();
+
+        $migration->down(); // production before the migration
+        $before = $this->catalogRows();
+        $migration->up();
+
+        $this->assertSame(['products'], array_keys(array_diff_assoc($seeded, $before)));
+        $this->assertSame($seeded, $this->catalogRows()); // and the seeder writes the same number
+        $this->assertNotNull($this->getJson('/api/home/blocks/best_sellers')->json('data.0.cover_url'));
+    }
+
     /** One fingerprint per table, made by Postgres from every column of every row. */
     private function catalogRows(): array
     {
-        return array_map(
+        $tables = ['platforms', 'regions', 'genres', 'products', 'sellers', 'offers', 'product_keys'];
+
+        return array_combine($tables, array_map(
             fn (string $table) => DB::scalar("select md5(string_agg(t::text, '|' order by t.id)) from {$table} t"),
-            ['platforms', 'regions', 'genres', 'products', 'sellers', 'offers', 'product_keys'],
-        );
+            $tables,
+        ));
     }
 
     public function test_every_seeded_link_opens_a_store_page_with_products(): void

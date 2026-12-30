@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import type { FilterGroup, FilterOptions, ProductPage } from '../api/types'
 import Container from '../components/layout/Container'
 import ProductCard from '../components/product/ProductCard'
@@ -10,16 +10,10 @@ import Pagination from '../components/store/Pagination'
 import SortSelect from '../components/store/SortSelect'
 import Drawer from '../components/ui/Drawer'
 import { ChevronIcon, FilterIcon } from '../components/ui/icons'
+import { FILTER_GROUPS } from '../filterGroups'
 import { useApi } from '../hooks/useApi'
 import { useStoreFilters } from '../hooks/useStoreFilters'
 import { searchLink } from '../links'
-
-const PHONE_BUTTONS: { group: FilterGroup; title: string }[] = [
-  { group: 'type', title: 'Type' },
-  { group: 'platform', title: 'Platform' },
-  { group: 'genre', title: 'Genre' },
-  { group: 'region', title: 'Region' },
-]
 
 export default function StorePage() {
   const { params, selected } = useStoreFilters()
@@ -29,17 +23,19 @@ export default function StorePage() {
   // Which filters are open on a phone: all of them, one group, or none.
   const [openPanel, setOpenPanel] = useState<FilterGroup | 'all' | null>(null)
 
+  const text = params.get('q') ?? ''
   const total = products.data?.meta.total
   // When the search text matches nothing at all, there is nothing to filter or sort.
   const nothingFound = products.data?.meta.match === 'none' && !products.loading
   const chosenCount =
-    PHONE_BUTTONS.reduce((sum, { group }) => sum + selected(group).length, 0) +
+    FILTER_GROUPS.reduce((sum, { group }) => sum + selected(group).length, 0) +
     ['min_price', 'max_price', 'sort'].filter((name) => params.has(name)).length
 
   const pill = 'flex h-[38px] shrink-0 items-center gap-2 rounded-full bg-chip px-[15px] text-sm font-medium hover:text-accent'
 
   return (
     <Container>
+      <title>{`${text ? `Search: ${text}` : 'Store'} | Raktelis`}</title>
       <h1 className="mb-[27px] text-2xl leading-[30px] font-bold lg:mb-[30px] lg:text-[30px] lg:leading-[38px]">
         Games, Gift Cards & Top-Ups | Best Deals
       </h1>
@@ -76,9 +72,9 @@ export default function StorePage() {
                 Sort and filter{chosenCount > 0 && ` (${chosenCount})`}
               </button>
               <span className="h-7 border-l border-white" />
-              {PHONE_BUTTONS.map(({ group, title }) => (
+              {FILTER_GROUPS.map(({ group, label }) => (
                 <button key={group} type="button" onClick={() => setOpenPanel(group)} className={pill}>
-                  {title}
+                  {label}
                   {selected(group).length > 0 && ` (${selected(group).length})`}
                   <ChevronIcon className="size-4" />
                 </button>
@@ -86,7 +82,7 @@ export default function StorePage() {
             </div>
           )}
 
-          <ProductGrid {...products} text={params.get('q') ?? ''} />
+          <ProductGrid {...products} text={text} />
         </section>
       </div>
 
@@ -139,6 +135,15 @@ function ProductGrid({ data, failed, loading, text }: ProductGridProps) {
 
   if (data.meta.match === 'none') return <NothingFound text={text} />
 
+  // An address such as ?page=999, typed by hand or from an old link.
+  if (data.data.length === 0 && data.meta.total > 0) {
+    return (
+      <Message title="This page does not exist">
+        The list has {data.meta.last_page} {data.meta.last_page === 1 ? 'page' : 'pages'}. <FirstPageLink />.
+      </Message>
+    )
+  }
+
   if (data.data.length === 0 && text) {
     return (
       <Message title="No products match these filters">
@@ -180,6 +185,19 @@ function Message({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="mb-2 text-xl font-bold">{title}</h2>
       <p className="text-soft">{children}</p>
     </div>
+  )
+}
+
+/** Page 1 of the same list: the search, the filters and the sorting stay. */
+function FirstPageLink() {
+  const [params] = useSearchParams()
+  const next = new URLSearchParams(params)
+  next.delete('page')
+
+  return (
+    <Link to={`/store?${next}`} className="text-accent underline">
+      Go to page 1
+    </Link>
   )
 }
 

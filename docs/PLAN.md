@@ -32,7 +32,7 @@ No conflict: English and EUR, Herd, separate Neon branches, covers, logo and foo
 | **Search (deep)** | Header search on every shopping page, live dropdown, typos, partial words, aliases such as "gta 5", ranking, keyboard control, results page with filters |
 | Sign-in | Register, sign in, sign out, "Use demo account". Checkout and orders require it |
 | Styling | Eneba-like colours, type and spacing on desktop and mobile. Raktelis logo ("little key"): a yellow key with a mint tooth beside the lowercase name. Footer: "Student demo, not affiliated with Eneba" |
-| Discount codes | Optional phase 8. No code field appears before then |
+| Discount codes | Cut on 2026-12-30, see [DECISIONS.md](DECISIONS.md#deliberate-scope-cuts). There is no code field |
 
 - **Language and currency:** "English | EUR" is plain text in the header, not a button.
 - **Deliberate cuts, listed in `docs/DECISIONS.md`:** wishlist, reviews, cashback, social login, password reset and emails, seller/admin panel, other languages and currencies. These get no dead buttons or links.
@@ -55,7 +55,7 @@ All money is stored as integer euro cents.
 | `orders` | public UUID, user, checkout_token (unique per user), status (pending / paid / failed / cancelled), total_cents, expires_at, paid_at |
 | `order_items` | order, offer, quantity, and copies of product name, seller name and unit price |
 | `payments` | order (unique), method, status (approved / declined), amount_cents. A cancelled order has none |
-| `discount_codes` (phase 8) | code, type (percent / fixed), value, min_order_cents, expires_at, usage_limit, used_count. `orders` also gains subtotal_cents, discount_cents and discount_code |
+| `discount_codes` (cut, never built) | code, type (percent / fixed), value, min_order_cents, expires_at, usage_limit, used_count. `orders` also gains subtotal_cents, discount_cents and discount_code |
 
 - **"Expired" is worked out, not stored:** a pending order past `expires_at` is returned by the API as `expired`. One method on `Order` decides this, so history, order page and payment always agree.
 - **A key is available when it is unsold and has no active reservation.** This one rule is used everywhere, so expired reservations free themselves without a scheduled job, which free Render does not offer.
@@ -99,7 +99,7 @@ All routes are under `/api`. Errors share one JSON shape.
 5. Paying an already-paid order returns that same order, so nothing is charged or delivered twice.
 6. Keys are shown only on the owner's paid order. Other users get 404.
 
-**Discount codes (phase 8):** the server calculates `total = max(0, subtotal - discount)`, rounding percentage discounts down to a whole cent. Inside the payment transaction the code row is locked and its limit and expiry are rechecked before charging. The use is counted only on success. Two buyers therefore cannot both take the last use, and a failed payment never uses up the code.
+**Discount codes (cut, never built):** the server calculates `total = max(0, subtotal - discount)`, rounding percentage discounts down to a whole cent. Inside the payment transaction the code row is locked and its limit and expiry are rechecked before charging. The use is counted only on success. Two buyers therefore cannot both take the last use, and a failed payment never uses up the code.
 
 ### Search
 1. Normalise the query and product text the same way: lowercase, no accents or punctuation.
@@ -166,7 +166,7 @@ Every phase ends the same way:
 
 The code walkthroughs and the 3 questions per phase wait until the project is submitted.
 
-**Status:** phases 1 to 4 (2026-12-29) and phases 5 and 6 (2026-12-30) are done and tested on the live site. Phase 7 has not started.
+**Status:** phases 1 to 4 (2026-12-29) and phases 5 and 6 (2026-12-30) are done and tested on the live site. Phase 7 is built and tested locally, and waits for the deploy and the live test. Phase 8 is cut.
 
 | # | Day | Result | How you test it |
 |---|---|---|---|
@@ -177,7 +177,7 @@ The code walkthroughs and the 3 questions per phase wait until the project is su
 | 5 | 4-5 | Checkout: reservation, payment, keys, order history | Try success, decline and cancel, each followed by "Try again"; see stock return; ask for 6 of one item; see an unpaid order become "Expired"; double-click both buttons; open another user's order and get 404 |
 | 6 | 5-6 | Search: dropdown, typos, ranking, results | Try "minecrft", "red ded", "gta 5" and nonsense, using only the keyboard |
 | 7 | 6 | Responsive polish, error and empty states, README | Full purchase on the live URL, on desktop and phone. **This version is ready to submit** |
-| 8 | 7 | Optional: discount codes | Valid, expired, below-minimum and used-up codes; a declined payment leaves the use count unchanged |
+| 8 | 7 | Cut: discount codes | Valid, expired, below-minimum and used-up codes; a declined payment leaves the use count unchanged |
 
 ### Start of phase 4: fix the rate limit
 
@@ -233,7 +233,7 @@ The rule: **product keys are only ever encrypted by the app that will decrypt th
 ## Known limits
 
 - **Cold starts:** a free Render service sleeps after 15 minutes without traffic and takes about a minute to wake. The README will say so. Neon also pauses when idle, but wakes in under a second.
-- **Uptime monitor:** keeping the service awake all month uses up to 744 of the 750 free hours, so it must be the only free service in that Render workspace. `/api/health` skips the database so Neon can still sleep.
+- **Uptime monitor:** set up on 2026-12-30. UptimeRobot calls `/api/health`. Keeping the service awake all month uses up to 744 of the 750 free hours, so it must be the only free service in that Render workspace. `/api/health` skips the database so Neon can still sleep.
 - **Stock limits are per account:** someone with several accounts could still hold more, and a single buyer can reserve all of an offer with 5 or fewer keys, for up to 15 minutes. Reviewers on the demo account share its limit of 5 per offer.
 - **No local Docker:** the image is first built on Render, which is why deployment is in phase 1.
 - **Migrations:** Render's guides indicate pre-deploy commands and shell access need a paid plan, so migrations run when the container starts. Seeding is switched on separately, as described above.

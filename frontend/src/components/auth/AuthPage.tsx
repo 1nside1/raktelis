@@ -76,7 +76,7 @@ export default function AuthPage({ title, action, button, question, other, child
           <form onSubmit={submit} className="mt-[25px]">
             <div className="grid gap-[10px]">{children(errors)}</div>
             {message && (
-              <p role="alert" className="mt-[10px] text-sm text-region-limited">
+              <p role="alert" className="mt-[10px] text-sm text-error">
                 {message}
               </p>
             )}
@@ -85,7 +85,7 @@ export default function AuthPage({ title, action, button, question, other, child
             </button>
           </form>
 
-          <div className="my-6 flex items-center gap-2 text-xs leading-3 text-white/50 before:flex-1 before:border-t before:border-white/20 after:flex-1 after:border-t after:border-white/20">
+          <div className="my-6 flex items-center gap-2 text-xs leading-3 text-white/60 before:flex-1 before:border-t before:border-white/20 after:flex-1 after:border-t after:border-white/20">
             or
           </div>
 

@@ -4,6 +4,7 @@ import Container from '../components/layout/Container'
 export default function NotFoundPage() {
   return (
     <Container>
+      <title>Page not found | Raktelis</title>
       <div className="py-16 text-center lg:py-28">
         <p className="text-7xl font-bold text-accent lg:text-8xl">404</p>
         <h1 className="mt-4 text-2xl font-bold lg:text-[30px]">Page not found</h1>

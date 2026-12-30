@@ -23,7 +23,7 @@ export default function Field({ name, label, hint, errors, ...input }: Props) {
         placeholder={label}
         aria-invalid={Boolean(errors)}
         aria-describedby={below ? `${name}-note` : undefined}
-        className={`h-[58px] w-full bg-login-field px-5 font-medium placeholder:text-white/50 lg:h-14 lg:text-sm ${errors ? 'outline outline-region-limited' : ''}`}
+        className={`h-[58px] w-full bg-login-field px-5 font-medium placeholder:text-white/70 lg:h-14 lg:text-sm ${errors ? 'outline outline-region-limited' : ''}`}
       />
       {below && (
         <p id={`${name}-note`} role={errors ? 'alert' : undefined} className={`mt-2 text-xs leading-[18px] font-medium ${errors ? 'text-error' : ''}`}>

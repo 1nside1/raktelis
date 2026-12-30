@@ -39,7 +39,7 @@ function CartContent() {
       const saved = items.find((item) => item.offerId === line.offer_id)
       if (saved && line.quantity > 0 && line.quantity < saved.quantity) setQuantity(line.offer_id, line.quantity)
     }
-  })
+  }, [items, quote, loading, setQuantity])
 
   if (items.length === 0) {
     return (

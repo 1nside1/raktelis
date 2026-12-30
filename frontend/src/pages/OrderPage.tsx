@@ -30,7 +30,7 @@ export default function OrderPage() {
   // The next "Place order" needs a new token, and bought products leave the cart.
   useEffect(() => {
     if (order && order.status !== 'pending') orderEnded(order)
-  })
+  }, [order, orderEnded])
 
   if (notFound) return <OrderNotFound />
 

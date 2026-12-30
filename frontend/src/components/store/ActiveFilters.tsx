@@ -1,15 +1,9 @@
 import { Link } from 'react-router'
-import type { FilterGroup, FilterOptions } from '../../api/types'
+import type { FilterOptions } from '../../api/types'
+import { FILTER_GROUPS } from '../../filterGroups'
 import { formatPrice } from '../../format'
 import { useStoreFilters } from '../../hooks/useStoreFilters'
 import { CloseIcon } from '../ui/icons'
-
-const GROUPS: { group: FilterGroup; label: string }[] = [
-  { group: 'type', label: 'Type' },
-  { group: 'platform', label: 'Platform' },
-  { group: 'genre', label: 'Genre' },
-  { group: 'region', label: 'Region' },
-]
 
 /** The chosen filters as removable chips. */
 export default function ActiveFilters({ options }: { options: FilterOptions | null }) {
@@ -18,7 +12,7 @@ export default function ActiveFilters({ options }: { options: FilterOptions | nu
   const min = params.get('min_price')
   const max = params.get('max_price')
 
-  const chips = GROUPS.flatMap(({ group, label }) =>
+  const chips = FILTER_GROUPS.flatMap(({ group, label }) =>
     selected(group).map((slug) => ({
       label,
       value: options?.[group].find((option) => option.slug === slug)?.name ?? slug,

@@ -42,7 +42,7 @@ return [
             ['Windows Store', 'Global', 1174, 9800], ['Windows Store', 'Europe', 1239, 6100], ['Xbox Live', 'Europe', 1307, 4300],
         ], 'mc'),
         $game('Grand Theft Auto V', 271590, 'Action', 'Rockstar North', 'Rockstar Games', '2015-04-14', 2998, 'Three very different criminals plan daring heists across the city of Los Santos.', [
-            ['Rockstar Games Launcher', 'Global', 983, 9500], ['Steam', 'Europe', 1249, 5200], ['Xbox Live', 'United States', 1420, 2100],
+            ['Rockstar Games Launcher', 'Global', 983, 9900], ['Steam', 'Europe', 1249, 5200], ['Xbox Live', 'United States', 1420, 2100],
         ], 'gta 5, gta v, gta5'),
         $game('Red Dead Redemption 2', 1174180, 'Action', 'Rockstar Games', 'Rockstar Games', '2019-12-05', 5999, 'Outlaw Arthur Morgan and his gang run from the law through the last days of the Wild West.', [
             ['Rockstar Games Launcher', 'Global', 1235, 9100], ['Steam', 'Global', 1599, 7400], ['Xbox Live', 'Turkey', 1120, 1300],

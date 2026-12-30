@@ -1,15 +1,9 @@
 import { useState, type FocusEvent, type FormEvent, type ReactNode } from 'react'
 import type { FilterGroup, FilterOption, FilterOptions } from '../../api/types'
+import { FILTER_GROUPS } from '../../filterGroups'
 import { useStoreFilters } from '../../hooks/useStoreFilters'
 import { sortChoices } from '../../sorts'
 import { ChevronIcon } from '../ui/icons'
-
-const GROUPS: { group: FilterGroup; title: string }[] = [
-  { group: 'type', title: 'Product type' },
-  { group: 'platform', title: 'Platforms' },
-  { group: 'genre', title: 'Genre' },
-  { group: 'region', title: 'Regions' },
-]
 
 /** All filters. With "only", just that group: used by the round buttons on phones. */
 export default function FilterPanel({ options, only }: { options: FilterOptions; only?: FilterGroup }) {
@@ -19,7 +13,7 @@ export default function FilterPanel({ options, only }: { options: FilterOptions;
     <div className="divide-y-2 divide-brand bg-panel">
       {!only && <SortChoices />}
       {!only && <PriceFilter />}
-      {GROUPS.filter(({ group }) => !only || group === only).map(({ group, title }) => (
+      {FILTER_GROUPS.filter(({ group }) => !only || group === only).map(({ group, title }) => (
         <Section key={group} title={title} chosenCount={selected(group).length}>
           <Choices group={group} options={options[group]} />
         </Section>

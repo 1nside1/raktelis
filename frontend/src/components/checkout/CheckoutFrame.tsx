@@ -55,7 +55,7 @@ function Steps({ current }: { current: number }) {
             {done ? (
               <CheckIcon className="size-6 text-region" />
             ) : (
-              <span className={`flex size-6 items-center justify-center rounded-full font-bold ${isCurrent ? 'bg-region text-white' : 'bg-white/40 text-bar'}`}>{number}</span>
+              <span className={`flex size-6 items-center justify-center rounded-full font-bold ${isCurrent ? 'bg-region text-black' : 'bg-white/40 text-bar'}`}>{number}</span>
             )}
             <span className="ml-[10px]">{label}</span>
             {number < 3 && <span className={`mx-[10px] h-px flex-1 ${done ? 'bg-region' : 'bg-white/40'}`} />}
