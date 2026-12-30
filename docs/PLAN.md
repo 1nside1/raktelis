@@ -168,6 +168,8 @@ The code walkthroughs and the 3 questions per phase wait until the project is su
 
 **Status:** phases 1 to 4 (2026-12-29) and phases 5 to 7 (2026-12-30) are done and tested on the live site, with a full purchase on desktop and on a phone. Phase 8 is cut.
 
+**The features are finished (2026-12-30).** After phase 7 came a round of polish, with "Other versions" and offer sorting with "Best price". It is live and tested at 1440px and 390px. **From now on, only bugs are fixed.** No new features are planned; the idea of a "Similar games" row was not built.
+
 | # | Day | Result | How you test it |
 |---|---|---|---|
 | 1 | 1 | Both projects, Neon branches, Docker, **empty app live on Render** | The public URL shows a plain React page; `/api/health` works without the database; `/api/health/db` reports it connected; `pg_trgm` is enabled |
