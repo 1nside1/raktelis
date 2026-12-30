@@ -166,7 +166,7 @@ Every phase ends the same way:
 
 The code walkthroughs and the 3 questions per phase wait until the project is submitted.
 
-**Status:** phases 1 to 4 (2026-12-29) and phases 5 and 6 (2026-12-30) are done and tested on the live site. Phase 7 is built and tested locally, and waits for the deploy and the live test. Phase 8 is cut.
+**Status:** phases 1 to 4 (2026-12-29) and phases 5 to 7 (2026-12-30) are done and tested on the live site, with a full purchase on desktop and on a phone. Phase 8 is cut.
 
 | # | Day | Result | How you test it |
 |---|---|---|---|
