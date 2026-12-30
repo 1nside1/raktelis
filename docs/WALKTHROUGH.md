@@ -385,3 +385,155 @@ So it first makes such keys free again. This is safe, because before this migrat
 - [checkoutToken.test.ts](../frontend/tests/checkoutToken.test.ts): when the token stays and when it changes. Run it with `npm test`.
 
 A test that can never fail proves nothing. So we also made seven mistakes on purpose, one at a time, such as no lock or Postgres's `now()`. Each time a test failed, as it should.
+
+## Phase 6: search
+
+You type `mincraft`, and the shop finds Minecraft. This part explains how.
+
+### The words you need
+
+| Word | Meaning here |
+|---|---|
+| **Direct match** | The product's text contains every word you typed |
+| **Similar match** | Nothing matches directly, but something looks almost the same. You probably made a typo |
+| **Trigram** | A piece of three letters. `gta` gives `··g`, `·gt`, `gta` and `ta·`, where `·` is a space. Words with many equal pieces look alike |
+| **Threshold** | The lowest score that still counts. Ours is 0.35, where 1 means "the same word" |
+| **Debounce** | Wait until somebody stops typing, and only then ask the server |
+| **Query parameter** | A value that is sent next to the SQL, never inside it. In the code it is a `?` |
+
+### Step 1: clean the text
+
+`normalise()` in [SearchText.php](../backend/app/Services/Catalog/SearchText.php) makes texts comparable:
+
+| You type | It becomes |
+|---|---|
+| `Baldur's Gate!` | `baldurs gate` |
+| `Pokémon žaidimas` | `pokemon zaidimas` |
+| `%` or `Майнкрафт` | nothing |
+
+If nothing is left, nothing is found. It must never mean "show everything".
+
+The product names go through the same function. The result is saved in the column `search_text`:
+
+```
+|grand theft auto v|gta 5|gta v|gta5| grand theft auto v steam key europe
+```
+
+The title and each alias stand between two `|`. So `|gta 5|` means "exactly this name", and `|gta` means "a name that starts with this". You cannot type a `|` yourself, because `normalise()` removes it.
+
+### Step 2: direct or typo?
+
+[TextMatch.php](../backend/app/Services/Catalog/TextMatch.php) does the real work. One object stands for one search text.
+
+1. **Is there any product that contains every word?** Then it is a direct match, and we are done.
+2. **If not, does any product look similar?** A word is similar if one of these is true:
+   - `strict_word_similarity`, a function of the `pg_trgm` extension, gives at least 0.35. It counts how many trigrams the two words share.
+   - Swapping two neighbouring letters gives the start of a real word: `xbxo` → `xbox`. Swaps change many trigrams at once, so the first check often misses them.
+3. **If not, nothing is found.**
+
+The answer is a `MatchKind`: `Direct`, `Similar` or `None`. The page uses it to choose its message.
+
+**Why typos come second:** `elden` also looks like "elder". If we always looked for typos, "The Elder Scrolls" would appear between the Elden Ring products.
+
+**Why the filters do not count here:** `minecraft` with the filter GOG finds nothing, because we do not sell it there. The word is still right, so the shop must not start guessing.
+
+Some small rules, each for a reason:
+
+| Rule | Reason |
+|---|---|
+| 1 or 2 letters must start a word | `a` is inside almost every name: 106 products before, 9 now |
+| Numbers are never guessed | `witcher 4` is not a typo of `witcher 3` |
+| 3 letters are guessed only next to another word | `red ded` works, and `cat` does not find a gift card |
+| At most 12 words and 100 characters | A very long search cannot slow down the database |
+
+### Step 3: put the best on top
+
+`sort()` in `TextMatch` gives every product a rank:
+
+| Rank | Meaning | Example |
+|---|---|---|
+| 1 | Exactly a title or alias | `doom` → DOOM |
+| 2 | A title or alias starts with it | `doom` → DOOM Eternal |
+| 3 | Every word starts a word | `war` → God of War |
+| 4 | Inside a word | `war` → Hogwarts |
+| 5 | Similar | `witcer` → The Witcher 3 |
+
+Within one rank, products in stock come first, and then the best sellers. DOOM Eternal sells more than DOOM, but DOOM has the better rank.
+
+In SQL this is a `case`: a list of questions, and the first "yes" gives the number.
+
+### Why your text can never become SQL
+
+Look for the `?` in `TextMatch`:
+
+```php
+$query->whereRaw('products.search_text ~ ?', ['\m'.$word]);
+```
+
+Postgres receives the command and the word separately, so a word cannot change the command. `~ '\m...'` means "a word starts with". Symbols with a special meaning there, such as `(` or `.*`, are already gone after `normalise()`. A test types them all.
+
+### The list under the search box
+
+`GET /api/search/suggest?q=gta` returns up to 5 titles, 6 products and the total. [Suggestions.php](../backend/app/Services/Catalog/Suggestions.php) uses the same `ProductSearch` as the results page. So "Show all 3 results" always leads to 3 results.
+
+It needs 6 queries, or 7 for a typo. The number does not grow with the products, and a test checks that.
+
+**In the browser there are three files:**
+
+- [SearchBox.tsx](../frontend/src/components/layout/SearchBox.tsx): the text field and the keyboard.
+- [useSuggestions.ts](../frontend/src/hooks/useSuggestions.ts): when to ask the server.
+- [SearchSuggestions.tsx](../frontend/src/components/layout/SearchSuggestions.tsx): how the list looks.
+
+### Why a slow old answer cannot win
+
+You type `gta`, and then change it to `hades`. The answer for `gta` is slow and would arrive last. Without care, the list would show GTA although the box says "hades".
+
+`useSuggestions` prevents this with one `useEffect`:
+
+1. The text changes, and a timer of 250 ms starts.
+2. If you press another key, React first runs the **cleanup function**, the one after `return`. It stops the timer and cancels the request, whichever is running.
+3. Only the last text can bring an answer.
+
+So typing `minecraft` quickly makes one request, not eight.
+
+**If the request fails,** the list stays closed. There is no error message, because Enter still searches.
+
+### Keyboard and screen readers
+
+| Key | What it does |
+|---|---|
+| ↓ ↑ | Marks a row. After the last one it goes back to the box |
+| Enter | Opens the marked row. Without one, it searches for your text |
+| Esc | Closes the list. On a phone, a second Esc closes the search |
+| Tab | Closes the list and goes on |
+
+The cursor **stays in the text field** the whole time. The field only says which row is marked, with `aria-activedescendant`. Screen readers know this pattern as a **combobox** and read out the marked row. A hidden text with `role="status"` tells them how many products were found.
+
+One detail: a mouse click starts by moving the focus away from the field, which closes the list. The row would disappear before the click arrives. That is why the list has `onMouseDown` with `preventDefault()`.
+
+On phones, the search covers the header, and the list uses the whole screen.
+
+### The results page
+
+It is the store page with `?q=` in the address, so filters, pages, reload and Back work as before. New are:
+
+- **"Best match"**, the default order of a search ([sorts.ts](../frontend/src/sorts.ts)).
+- **"No exact matches for 'mincraft'. Showing similar products."**
+- **Two different empty pages.** If only the filters are in the way, there is a link that clears them and keeps the search. If the text matches nothing, the page shows best sellers ([NothingFound.tsx](../frontend/src/components/store/NothingFound.tsx)).
+
+### The migration
+
+[prepare_search.php](../backend/database/migrations/2027_01_02_000000_prepare_search.php) does two things: it adds `platforms.aliases` (`playstation` for PSN, `switch` for Nintendo) and writes every `search_text` in the new form. Render runs it at the next start. It does not touch prices, offers, keys or orders.
+
+The seeder writes the same text for new products, because both use `SearchText::forProduct()`. A test compares them.
+
+### Is the index used?
+
+No, and that is fine. We have an index for `search_text`, but Postgres prefers to read all 109 rows, because that takes less than a millisecond. In a test with 10,900 rows it used the index for normal searches. Typo searches did not use it and took 81 ms. The numbers and the next step are in [DECISIONS.md](DECISIONS.md#search).
+
+### How the tests prove it
+
+- [SearchTest.php](../backend/tests/Feature/SearchTest.php): ranks, sold-out products, accents, dangerous symbols, the longest text and the number of queries.
+- [SearchListTest.php](../backend/tests/Feature/SearchListTest.php): 41 real searches with the results they must give, including words that must find nothing. If you change the threshold, this list shows what got better or worse.
+
+We changed ten rules on purpose, one at a time. At first, a threshold of 0.40 instead of 0.35 passed the list unnoticed. So we added `stem gift card` and `dark sols 3`, which work only with a threshold below 0.40. Now the list notices every one of the ten changes.

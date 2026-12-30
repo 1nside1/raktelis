@@ -20,6 +20,9 @@ $card = fn (string $type, string $title, string $description, array $listings, s
 ];
 
 return [
+    // Other names people search for.
+    'platform_aliases' => ['PSN' => 'playstation', 'Nintendo' => 'switch'],
+
     'sellers' => [
         // name, rating, sales, verified
         ['Pixel Harbor', 9.83, 184200, true],

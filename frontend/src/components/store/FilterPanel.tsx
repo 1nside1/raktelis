@@ -1,7 +1,7 @@
 import { useState, type FocusEvent, type FormEvent, type ReactNode } from 'react'
 import type { FilterGroup, FilterOption, FilterOptions } from '../../api/types'
 import { useStoreFilters } from '../../hooks/useStoreFilters'
-import { sorts } from '../../sorts'
+import { sortChoices } from '../../sorts'
 import { ChevronIcon } from '../ui/icons'
 
 const GROUPS: { group: FilterGroup; title: string }[] = [
@@ -89,7 +89,7 @@ function SortChoices() {
   return (
     <div className="lg:hidden">
       <Section title="Sort items">
-        {sorts.map((sort) => (
+        {sortChoices(params.has('q')).map((sort) => (
           <label key={sort.value} className="flex cursor-pointer items-center gap-[15px] py-[7px] text-sm font-medium">
             <input
               type="radio"

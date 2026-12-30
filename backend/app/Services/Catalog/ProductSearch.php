@@ -2,6 +2,7 @@
 
 namespace App\Services\Catalog;
 
+use App\Enums\MatchKind;
 use App\Models\Product;
 use App\Models\ProductKey;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -14,24 +15,48 @@ class ProductSearch
 
     private const PER_PAGE = 20;
 
-    /**
-     * One page of products. "with" loads all platforms in one query and all regions in another,
-     * so the number of queries does not depend on the number of products.
-     */
+    /** @var array<string, TextMatch> the search texts of this request, so each one is worked out only once */
+    private array $textMatches = [];
+
+    /** One page of products. */
     public function page(array $filters): LengthAwarePaginator
+    {
+        return $this->sorted($filters)->paginate(self::PER_PAGE);
+    }
+
+    /**
+     * Products that match the filters, in the chosen order. Without a choice, a search puts the best match first,
+     * and the store the most popular. "with" loads all platforms in one query and all regions in another, so the
+     * number of queries does not depend on the number of products.
+     *
+     * @return Builder<Product>
+     */
+    public function sorted(array $filters): Builder
     {
         $query = $this->filter($filters)->with(['platform', 'region']);
 
         // "nulls last" keeps sold-out products, which have no price, at the end.
-        match ($filters['sort'] ?? 'popular') {
+        match ($filters['sort'] ?? (isset($filters['q']) ? 'best_match' : 'popular')) {
             'price_asc' => $query->orderByRaw('stock.price_cents asc nulls last'),
             'price_desc' => $query->orderByRaw('stock.price_cents desc nulls last'),
             'newest' => $query->orderByRaw('products.release_date desc nulls last'),
-            default => $query->orderByDesc('products.sold_count'),
+            'popular' => $query->orderByDesc('products.sold_count'),
+            'best_match' => $this->textMatch($filters['q'])->sort($query),
         };
 
         // The id settles ties, so no product appears on two pages.
-        return $query->orderBy('products.id')->paginate(self::PER_PAGE);
+        return $query->orderBy('products.id');
+    }
+
+    /** Whether this text was found directly, only by forgiving typos, or not at all. The filters do not count. */
+    public function matchKind(string $text): MatchKind
+    {
+        return $this->textMatch($text)->kind;
+    }
+
+    private function textMatch(string $text): TextMatch
+    {
+        return $this->textMatches[$text] ??= new TextMatch($text);
     }
 
     /**
@@ -94,26 +119,9 @@ class ProductSearch
         }
 
         if (isset($filters['q'])) {
-            $this->matchWords($query, $filters['q']);
+            $this->textMatch($filters['q'])->filter($query);
         }
 
         return $query;
-    }
-
-    /** Every word must appear somewhere in the search text, whole or in part. Typos are handled in phase 6. */
-    private function matchWords(Builder $query, string $text): void
-    {
-        $words = SearchText::normalise($text);
-
-        // Only symbols, such as "!!!": there is nothing to look for, so nothing matches.
-        if ($words === '') {
-            $query->whereRaw('false');
-
-            return;
-        }
-
-        foreach (explode(' ', $words) as $word) {
-            $query->whereLike('products.search_text', "%{$word}%", caseSensitive: true);
-        }
     }
 }

@@ -19,6 +19,7 @@ Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{slug}', [ProductController::class, 'show']);
 Route::get('/products/{slug}/offers', [ProductController::class, 'offers']);
 Route::get('/filters', [ProductController::class, 'filters']);
+Route::get('/search/suggest', [ProductController::class, 'suggest'])->middleware('throttle:suggest');
 
 Route::get('/home/blocks', [HomeController::class, 'index']);
 Route::get('/home/blocks/{type}', [HomeController::class, 'show']);

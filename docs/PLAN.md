@@ -45,7 +45,7 @@ All money is stored as integer euro cents.
 | Table | Main columns |
 |---|---|
 | `users` | name, email (unique, lowercase), password (hashed) |
-| `platforms`, `regions`, `genres` | name, slug |
+| `platforms`, `regions`, `genres` | name, slug. Platforms also have aliases |
 | `products` | title ("Minecraft"), name (full listing name), slug, type (game / gift card / top-up), platform, region, genre, description, cover_url (Steam URL, may be empty), developer, publisher, release_date, list_price_cents, sold_count, aliases, search_text |
 | `sellers` | name, rating, sales_count, is_verified |
 | `offers` | product, seller, price_cents, is_active; one per product and seller |
@@ -103,8 +103,8 @@ All routes are under `/api`. Errors share one JSON shape.
 
 ### Search
 1. Normalise the query and product text the same way: lowercase, no accents or punctuation.
-2. Match when every word appears in the product text (partial names), or when Postgres `pg_trgm` finds it similar enough (typos). Queries under 3 letters use word beginnings only.
-3. Rank exact, then starts-with, then contains, then similar. Ties go to the best seller.
+2. Match when every word appears in the product text (partial names). Only if nothing does, try what Postgres `pg_trgm` finds similar enough (typos). Queries under 3 letters use word beginnings only.
+3. Rank exact, then starts-with, then contains, then similar. Ties go to products in stock, then to the best seller.
 4. If only similar names matched, the page says so.
 5. The dropdown waits briefly while you type and cancels outdated requests.
 
@@ -166,7 +166,7 @@ Every phase ends the same way:
 
 The code walkthroughs and the 3 questions per phase wait until the project is submitted.
 
-**Status:** phases 1 to 4 (2026-12-29) and phase 5 (2026-12-30) are done and tested on the live site. Phase 6 has not started.
+**Status:** phases 1 to 4 (2026-12-29) and phase 5 (2026-12-30) are done and tested on the live site. Phase 6 (2026-12-30) is built and tested locally, and not yet deployed.
 
 | # | Day | Result | How you test it |
 |---|---|---|---|

@@ -52,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
 
         $limiter->for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
         $limiter->for('demo', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        $limiter->for('suggest', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
         $limiter->for('cart', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
 
         // User and IP together: people who share the demo account do not use up each other's limit.

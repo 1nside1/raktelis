@@ -115,6 +115,60 @@ The full plan is in [PLAN.md](PLAN.md). When a decision changes, update it here 
 | Decision | Why | Alternative and trade-off |
 |---|---|---|
 | Postgres with `pg_trgm` | Handles typos and partial names without another service | Meilisearch: better typo handling built in, but a second service to host and keep in sync |
+| Typos are tried only when nothing matches directly | `elden` never brings in "The Elder Scrolls" | Always mix both: more results, but wrong ones between the right ones |
+| The function is `strict_word_similarity`, checked word by word, with a limit of 0.35 | It found more typos and made fewer mistakes than the other two functions (measurements below) | `word_similarity`: also compares with parts of words, so more unrelated words match. `similarity`: compares with the whole text, so even a small typo scores very low |
+| We also try every swap of two neighbouring letters | `strict_word_similarity` finds only 44% of swapped letters. `xbxo` becomes `xbox` | The `levenshtein` function: counts changed letters, but needs another extension and counts a swap as two changes |
+| A 3-letter word is guessed only next to another word, with a limit of 0.28 | `red ded` works, and `cat` does not find a Steam gift card | One limit for all words: simpler, but one of the two searches would be wrong |
+| Numbers are never guessed | `witcher 4` is not a typo of `witcher 3` | Guess them too: finds `payday2`, but also offers the wrong part of a series |
+| Rank: exact title or alias, starts with it, word starts, inside a word, typo. Within a rank: in stock first, then best sellers | The most likely product is on top, and it can be bought. For typos, the most similar comes before the best seller | Sort only by similarity: one rule, but `doom` could show DOOM Eternal before DOOM |
+| Direct or typo is decided by the text alone, without the filters | `minecraft` with the filter GOG finds nothing. It must not start guessing typos | Decide after filtering: one query less, but the filters would change what the words mean |
+| `search_text` marks titles and aliases with `\|`: `\|grand theft auto v\|gta 5\| ...` | One column and one index are enough to know "exactly this title". A search never contains `\|` | A separate table of names: cleaner, but one more table and join |
+| `platforms.aliases`: `playstation` for PSN, `switch` for Nintendo | `playstation` found 1 product, now 5. `switch` found 1, now 6 | Add the words to every product: no new column, but easy to forget for a new product |
+| "Best match" is the default order of a search. "Most popular" is a choice of its own | The best match should be on top | Keep popularity as the default: fewer changes, but the ranks would be invisible |
+| Accents are removed. Letters of other alphabets are dropped | `pokémon` finds "pokemon". Spelling Cyrillic by sound would be a guess | Spell them by sound: finds a few more, but also wrong products |
+| A text with nothing left after cleaning, such as `%`, finds nothing | Showing all products would look like a result | Ignore the search: never an empty page, but misleading |
+| At most 100 characters and 12 different words. Further words are ignored. Words over 20 letters are not checked for typos | One search cannot slow down the database. Our longest product name has 12 words, so it can still be pasted | Refuse more than 12 words: stricter, but an error message for somebody who pasted a long name |
+| Every word is sent as a query parameter | No text can become a part of the SQL. A test searches for quotes and regex symbols | None considered: anything else is unsafe |
+| The function `strict_word_similarity(...)`, not the operator `<<%` | The limit is written in the query, where everybody can see it | The operator can use the index, but takes its limit from a connection setting. See "When it grows" |
+| Suggestions and the results page use the same code for matching, order and total | "Show all 63 results" always leads to 63 results | A shorter query of its own for suggestions: a little faster, but the two could disagree |
+| Suggestions are limited to 120 requests per minute and IP | Enough for fast typing. Above it, the list stays closed and Enter still works | No limit: simpler, but it is the easiest endpoint to flood |
+| The migration rewrites `search_text`, not the seeder | It runs by itself when Render starts, and does not touch offers, keys or orders | Run the seeder: no migration code, but it also rewrites products and tops up keys |
+
+### What we measured
+
+On 2026-12-30, on the 109 seeded products.
+
+**The three functions.** We made 2,017 typos from the words in our titles (a letter missing, doubled, wrong or swapped) and took 78 words that we do not sell, such as `zelda` or `pizza`.
+
+| Function and limit | Typos found | Typos that also match a wrong product | Unsold words that match something |
+|---|---|---|---|
+| `word_similarity` ≥ 0.5 | 77% | 4.3% | 7 |
+| **`strict_word_similarity` ≥ 0.35** | **82%** | **3.4%** | **2** |
+| `strict_word_similarity` ≥ 0.3 | 91% | 6.9% | 9 |
+| `strict_word_similarity` ≥ 0.45 | 65% | 0.6% | 0 |
+
+With the swapped letters added, we calculate that about 95% of the typos are found.
+
+**Is the index used? No, not at this size.** Postgres reads all 109 rows, because that is as fast as using the index. We tried the same queries on a temporary table with 10,900 rows:
+
+| Text part of the query | 109 products | 10,900 products |
+|---|---|---|
+| `gta 5` | 0.08 ms, no index | 0.08 ms, index used |
+| `witcer` (typo) | 0.85 ms, no index | 81 ms, no index |
+
+A complete search takes 1 to 5 ms in Postgres. The longest one we allow, 100 characters in 12 words that all look like typos, takes about 3 ms.
+
+**When it grows:** with tens of thousands of products, typo search should use the `<<%` operator, which can use the index (0.1 ms in the same test).
+
+### Known weak spots
+
+- **Some unrelated words look similar.** `apple` finds It Takes Two, and `portal` finds Mortal Kombat. The page says "No exact matches", so it does not pretend.
+- **A wrong number finds nothing:** `gta 6`, `payday2`.
+- **A half-typed typo finds nothing yet.** `mincra` is empty, `mincraf` works.
+- **A corrected swap is not ranked as if it were typed right.** `xbxo` finds all 22 Xbox products, but the Xbox gift card is not first.
+- **A cancelled request is cancelled only in the browser.** The server may still finish the query.
+
+`SearchListTest` keeps 41 real searches with their results, including these weak spots.
 
 ## Discount codes (optional, last phase)
 
@@ -160,3 +214,4 @@ These three need an email service, which we left out on purpose.
 - 2026-12-29 (phase 4, after the live test): listed the emptied cart after sign-out as a known limitation. The decision itself stays.
 - 2026-12-30 (phase 5): five changes to the plan, marked "changed" in the "Checkout" section, and the decisions on time, tokens, key counts and old keys. No new libraries.
 - 2026-12-30 (phase 5, after the live test): `no-store` now covers all order answers, not only a single order.
+- 2026-12-30 (phase 6): the "Search" section now has all decisions, measurements and known weak spots. New: the `platforms.aliases` column, a new form of `search_text`, "Best match" as the default order of a search. No new tables, indexes or libraries.

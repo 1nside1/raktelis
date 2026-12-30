@@ -26,6 +26,11 @@ class CatalogSeeder extends Seeder
         $listings = $this->listings($catalog['products']);
 
         $platformIds = $this->saveNames(Platform::class, array_column($listings, 'platform'));
+
+        foreach ($catalog['platform_aliases'] as $platform => $aliases) {
+            Platform::where('name', $platform)->update(['aliases' => $aliases]);
+        }
+
         $regionIds = $this->saveNames(Region::class, array_column($listings, 'region'));
         $genreIds = $this->saveNames(Genre::class, array_filter(array_column($listings, 'genre')));
 
@@ -47,7 +52,9 @@ class CatalogSeeder extends Seeder
             'list_price_cents' => $listing['list_price'],
             'sold_count' => $listing['sold_count'],
             'aliases' => $listing['aliases'],
-            'search_text' => SearchText::normalise("{$listing['title']} {$listing['name']} {$listing['aliases']}"),
+            'search_text' => SearchText::forProduct(
+                $listing['title'], $listing['name'], $listing['aliases'], $catalog['platform_aliases'][$listing['platform']] ?? '',
+            ),
         ], $listings), uniqueBy: ['slug']);
 
         Seller::upsert(array_map(

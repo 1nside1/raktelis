@@ -15,8 +15,14 @@ export type ProductCardData = {
 
 export type ProductPage = {
   data: ProductCardData[]
-  meta: { current_page: number; last_page: number; total: number }
+  meta: { current_page: number; last_page: number; total: number; match: SearchMatch | null } // null: not a search
 }
+
+/** How a search text was found: "similar" is only after forgiving typos. The filters do not change it. */
+export type SearchMatch = 'direct' | 'similar' | 'none'
+
+/** The list under the search box. */
+export type Suggestions = { match: SearchMatch; titles: string[]; products: ProductCardData[]; total: number }
 
 export type FilterOption = { slug: string; name: string; count: number }
 

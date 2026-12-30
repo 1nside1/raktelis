@@ -5,12 +5,14 @@ import Container from '../components/layout/Container'
 import ProductCard from '../components/product/ProductCard'
 import ActiveFilters from '../components/store/ActiveFilters'
 import FilterPanel from '../components/store/FilterPanel'
+import NothingFound from '../components/store/NothingFound'
 import Pagination from '../components/store/Pagination'
 import SortSelect from '../components/store/SortSelect'
 import Drawer from '../components/ui/Drawer'
 import { ChevronIcon, FilterIcon } from '../components/ui/icons'
 import { useApi } from '../hooks/useApi'
 import { useStoreFilters } from '../hooks/useStoreFilters'
+import { searchLink } from '../links'
 
 const PHONE_BUTTONS: { group: FilterGroup; title: string }[] = [
   { group: 'type', title: 'Type' },
@@ -28,6 +30,8 @@ export default function StorePage() {
   const [openPanel, setOpenPanel] = useState<FilterGroup | 'all' | null>(null)
 
   const total = products.data?.meta.total
+  // When the search text matches nothing at all, there is nothing to filter or sort.
+  const nothingFound = products.data?.meta.match === 'none' && !products.loading
   const chosenCount =
     PHONE_BUTTONS.reduce((sum, { group }) => sum + selected(group).length, 0) +
     ['min_price', 'max_price', 'sort'].filter((name) => params.has(name)).length
@@ -41,9 +45,11 @@ export default function StorePage() {
       </h1>
 
       <div className="flex items-start gap-5">
-        <aside aria-label="Filters" className="hidden w-[220px] shrink-0 lg:block">
-          {filters.data && <FilterPanel options={filters.data} />}
-        </aside>
+        {!nothingFound && (
+          <aside aria-label="Filters" className="hidden w-[220px] shrink-0 lg:block">
+            {filters.data && <FilterPanel options={filters.data} />}
+          </aside>
+        )}
 
         <section aria-label="Products" className="min-w-0 flex-1">
           <ActiveFilters options={filters.data} />
@@ -56,27 +62,31 @@ export default function StorePage() {
                 </>
               )}
             </p>
-            <div className="hidden lg:block lg:text-base">
-              <SortSelect />
-            </div>
+            {!nothingFound && (
+              <div className="hidden lg:block lg:text-base">
+                <SortSelect />
+              </div>
+            )}
           </div>
 
-          <div className="-mx-5 mb-5 flex items-center gap-3 overflow-x-auto px-5 [scrollbar-width:none] lg:hidden">
-            <button type="button" onClick={() => setOpenPanel('all')} className={pill}>
-              <FilterIcon className="size-[18px]" />
-              Sort and filter{chosenCount > 0 && ` (${chosenCount})`}
-            </button>
-            <span className="h-7 border-l border-white" />
-            {PHONE_BUTTONS.map(({ group, title }) => (
-              <button key={group} type="button" onClick={() => setOpenPanel(group)} className={pill}>
-                {title}
-                {selected(group).length > 0 && ` (${selected(group).length})`}
-                <ChevronIcon className="size-4" />
+          {!nothingFound && (
+            <div className="-mx-5 mb-5 flex items-center gap-3 overflow-x-auto px-5 [scrollbar-width:none] lg:hidden">
+              <button type="button" onClick={() => setOpenPanel('all')} className={pill}>
+                <FilterIcon className="size-[18px]" />
+                Sort and filter{chosenCount > 0 && ` (${chosenCount})`}
               </button>
-            ))}
-          </div>
+              <span className="h-7 border-l border-white" />
+              {PHONE_BUTTONS.map(({ group, title }) => (
+                <button key={group} type="button" onClick={() => setOpenPanel(group)} className={pill}>
+                  {title}
+                  {selected(group).length > 0 && ` (${selected(group).length})`}
+                  <ChevronIcon className="size-4" />
+                </button>
+              ))}
+            </div>
+          )}
 
-          <ProductGrid {...products} />
+          <ProductGrid {...products} text={params.get('q') ?? ''} />
         </section>
       </div>
 
@@ -99,10 +109,10 @@ export default function StorePage() {
   )
 }
 
-type ProductGridProps = { data: ProductPage | null; failed: boolean; loading: boolean }
+type ProductGridProps = { data: ProductPage | null; failed: boolean; loading: boolean; text: string }
 
 /** The products, or a message when there are none. */
-function ProductGrid({ data, failed, loading }: ProductGridProps) {
+function ProductGrid({ data, failed, loading, text }: ProductGridProps) {
   const grid = 'grid gap-[15px] md:grid-cols-3 md:gap-5 xl:grid-cols-4'
 
   if (failed) {
@@ -116,13 +126,28 @@ function ProductGrid({ data, failed, loading }: ProductGridProps) {
     )
   }
 
-  if (!data) {
+  // An empty answer belongs to the previous search, so it says nothing about the one that is loading.
+  if (!data || (loading && data.data.length === 0)) {
     return (
       <div aria-hidden="true" className={grid}>
         {Array.from({ length: 8 }, (_, index) => (
           <div key={index} className="h-[142px] animate-pulse min-[410px]:h-[172px] bg-panel md:h-[435px]" />
         ))}
       </div>
+    )
+  }
+
+  if (data.meta.match === 'none') return <NothingFound text={text} />
+
+  if (data.data.length === 0 && text) {
+    return (
+      <Message title="No products match these filters">
+        There are products for “{text}”, but not with these filters.{' '}
+        <Link to={searchLink(text)} className="text-accent underline">
+          Clear the filters and keep the search
+        </Link>
+        .
+      </Message>
     )
   }
 
@@ -136,6 +161,9 @@ function ProductGrid({ data, failed, loading }: ProductGridProps) {
 
   return (
     <div className={loading ? 'opacity-60' : ''}>
+      {data.meta.match === 'similar' && !loading && (
+        <p className="mb-5 bg-bar px-5 py-3 wrap-anywhere">No exact matches for “{text}”. Showing similar products.</p>
+      )}
       <div className={grid}>
         {data.data.map((product) => (
           <ProductCard key={product.slug} product={product} />

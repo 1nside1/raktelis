@@ -27,7 +27,7 @@ trait CreatesProducts
             'platform_id' => Platform::firstOrCreate(['slug' => Str::slug($platform)], ['name' => $platform])->id,
             'region_id' => Region::firstOrCreate(['slug' => Str::slug($region)], ['name' => $region])->id,
             'description' => 'Test product',
-            'search_text' => SearchText::normalise($title),
+            'search_text' => SearchText::forProduct($title, $values['name'] ?? $title, $values['aliases'] ?? '', ''),
             ...$values,
         ]);
 

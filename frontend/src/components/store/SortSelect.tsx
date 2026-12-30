@@ -1,5 +1,5 @@
 import { useStoreFilters } from '../../hooks/useStoreFilters'
-import { sorts } from '../../sorts'
+import { sortChoices } from '../../sorts'
 import { ChevronIcon, SortIcon } from '../ui/icons'
 
 /** Sorting on large screens. index.css styles the open list. On phones, sorting is in the filter panel. */
@@ -15,7 +15,7 @@ export default function SortSelect() {
         onChange={(event) => setFilters({ sort: event.target.value })}
         className="sort-select field-sizing-content cursor-pointer appearance-none border-0 p-0 pr-5 *:bg-chip"
       >
-        {sorts.map((sort) => (
+        {sortChoices(params.has('q')).map((sort) => (
           <option key={sort.value} value={sort.value}>
             {sort.label}
           </option>

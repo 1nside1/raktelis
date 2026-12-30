@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { allProducts, dealLinks, platformLinks, productLinks } from '../../links'
 import Drawer from '../ui/Drawer'
@@ -10,6 +10,13 @@ import SearchBox from './SearchBox'
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false) // phones only: larger screens always show the box
+  const searchButton = useRef<HTMLButtonElement>(null)
+
+  function closeSearch(chosen: boolean) {
+    setSearchOpen(false)
+    // Closed without choosing anything: the keyboard continues from where the search was opened.
+    if (!chosen) searchButton.current?.focus()
+  }
 
   return (
     <header className="z-20 bg-brand max-lg:sticky max-lg:top-0">
@@ -29,10 +36,10 @@ export default function Header() {
         <p className="hidden text-sm font-medium whitespace-nowrap md:block">English | EUR</p>
 
         <button
+          ref={searchButton}
           type="button"
-          onClick={() => setSearchOpen(!searchOpen)}
+          onClick={() => setSearchOpen(true)}
           aria-label="Search"
-          aria-expanded={searchOpen}
           className="ml-auto p-2 md:hidden"
         >
           <SearchIcon className="size-6" />
@@ -44,8 +51,8 @@ export default function Header() {
       </div>
 
       {searchOpen && (
-        <div className="px-5 pb-4 md:hidden">
-          <SearchBox />
+        <div className="absolute inset-x-0 top-0 md:hidden">
+          <SearchBox onClose={closeSearch} />
         </div>
       )}
 

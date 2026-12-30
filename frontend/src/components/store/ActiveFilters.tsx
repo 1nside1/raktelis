@@ -27,7 +27,9 @@ export default function ActiveFilters({ options }: { options: FilterOptions | nu
   )
 
   if (text) {
-    chips.unshift({ label: 'Text', value: text, remove: () => setFilters({ q: '' }) })
+    // Without a search, "Most popular" is the default again, so it leaves the address too.
+    const sort = params.get('sort') ?? ''
+    chips.unshift({ label: 'Text', value: text, remove: () => setFilters({ q: '', sort: sort === 'popular' ? '' : sort }) })
   }
   if (min) {
     chips.push({ label: 'From', value: formatPrice(Number(min)), remove: () => setFilters({ min_price: '' }) })

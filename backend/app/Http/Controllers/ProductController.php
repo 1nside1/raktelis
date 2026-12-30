@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProductListRequest;
+use App\Http\Requests\SuggestRequest;
 use App\Http\Resources\OfferResource;
 use App\Http\Resources\ProductCardResource;
 use App\Http\Resources\ProductResource;
@@ -10,15 +11,25 @@ use App\Models\Product;
 use App\Services\Catalog\FilterOptions;
 use App\Services\Catalog\ProductOffers;
 use App\Services\Catalog\ProductSearch;
+use App\Services\Catalog\Suggestions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ProductController extends Controller
 {
-    /** One page of the store. */
+    /** One page of the store. "match" tells the page whether the search text was found, or is null without a search. */
     public function index(ProductListRequest $request, ProductSearch $search): AnonymousResourceCollection
     {
-        return ProductCardResource::collection($search->page($request->validated()));
+        $filters = $request->validated();
+        $match = isset($filters['q']) ? $search->matchKind($filters['q']) : null;
+
+        return ProductCardResource::collection($search->page($filters))->additional(['meta' => ['match' => $match]]);
+    }
+
+    /** What the search box shows while you type. */
+    public function suggest(SuggestRequest $request, Suggestions $suggestions): JsonResponse
+    {
+        return response()->json($suggestions->for($request->validated('q')));
     }
 
     /** The choices in the filter panel. */

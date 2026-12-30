@@ -9,6 +9,9 @@ use Illuminate\Validation\Rule;
 /** The filters of the store. Laravel answers with status 422 if one of them is not valid. */
 class ProductListRequest extends FormRequest
 {
+    /** The search box in the browser has the same limit. */
+    public const MAX_SEARCH_LENGTH = 100;
+
     /** @return array<string, array<mixed>> */
     public function rules(): array
     {
@@ -17,7 +20,7 @@ class ProductListRequest extends FormRequest
         $cents = ['nullable', 'integer', 'min:0', 'max:100000000'];
 
         return [
-            'q' => ['nullable', 'string', 'max:100'],
+            'q' => ['nullable', 'string', 'max:'.self::MAX_SEARCH_LENGTH],
             'platform' => $slugs,
             'region' => $slugs,
             'genre' => $slugs,
