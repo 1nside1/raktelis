@@ -51,4 +51,12 @@ class ProductController extends Controller
 
         return OfferResource::collection($offers->available($product));
     }
+
+    /** The same game on other platforms and in other regions. */
+    public function versions(string $slug, ProductSearch $search): AnonymousResourceCollection
+    {
+        $product = Product::firstWhere('slug', $slug) ?? abort(404, 'Product not found.');
+
+        return ProductCardResource::collection($search->versions($product));
+    }
 }

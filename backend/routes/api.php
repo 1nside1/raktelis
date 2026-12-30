@@ -18,6 +18,7 @@ Route::get('/health/db', [HealthController::class, 'database'])->middleware('thr
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{slug}', [ProductController::class, 'show']);
 Route::get('/products/{slug}/offers', [ProductController::class, 'offers']);
+Route::get('/products/{slug}/versions', [ProductController::class, 'versions']);
 Route::get('/filters', [ProductController::class, 'filters']);
 Route::get('/search/suggest', [ProductController::class, 'suggest'])->middleware('throttle:suggest');
 

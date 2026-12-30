@@ -27,7 +27,7 @@ I put the most work into checkout and search.
 - **Search:** suggestions while you type, typos, partial names, other names such as `gta 5`, and the best match first.
 - **Store:** filters by type, platform, genre, region and price, sorting and pages. All of it is in the address, so links and Back work.
 - **Homepage:** five blocks. Their order, titles and content come from the database, each through its own endpoint.
-- **Product page:** details, activation steps, and offers from several sellers.
+- **Product page:** details, activation steps, the same game on other platforms and in other regions, and offers from several sellers. You can sort them by price, rating or sales, and the cheapest is marked.
 - **Accounts:** register, sign in, order history. Only the owner can see an order and its keys.
 
 ## Architecture
@@ -65,6 +65,7 @@ More in [DECISIONS.md](docs/DECISIONS.md#known-limitations).
 **Claude Code wrote the code** in this repository, along with the tests and most of the documentation. I am new to Laravel and React.
 
 - **Decisions:** Claude recommended options for the scope and the architecture. I checked and adjusted the recommendations, and I made the decisions.
+- **Two ideas from elsewhere:** "Other versions" and the "Best price" mark with sorting came from looking at another public submission for this assignment. Only the ideas: no code was copied.
 - **Testing:** I tried every phase myself, and also asked Claude Code to test it in more detail.
 - **A separate Claude chat** helped me with planning, with writing prompts for Claude Code, and with reviewing its plans. That chat is not part of the exported history.
 - **Questions about the code:** after phases 1 and 2, Claude Code asked me questions to check that I understood it. My answers were drafted with the help of that separate chat. I moved the remaining questions to after the submission, and study the code from [WALKTHROUGH.md](docs/WALKTHROUGH.md).

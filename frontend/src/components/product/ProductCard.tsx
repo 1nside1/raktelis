@@ -6,7 +6,10 @@ import AddToCartButton from '../cart/AddToCartButton'
 import { SoldOutIcon } from '../ui/icons'
 import ProductCover from './ProductCover'
 
-/** One product. On phones the cover is on the left, on larger screens it is on top. */
+/**
+ * One product. On phones the cover is on the left, on larger screens it is on top.
+ * With a mouse, the two buttons wait below the edge of the card until you point at it: see .card in index.css.
+ */
 export default function ProductCard({ product }: { product: ProductCardData }) {
   const soldOut = product.price_cents === null
   const faded = soldOut ? 'opacity-50' : ''
@@ -15,20 +18,21 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
 
   return (
     <article
-      className={`relative flex min-h-[142px] border min-[410px]:min-h-[172px] bg-card p-[7px] md:h-full md:flex-col md:p-0 ${soldOut ? 'border-card' : 'border-mint'}`}
+      className={`card relative isolate flex min-h-[142px] border min-[410px]:min-h-[172px] bg-card p-[7px] md:h-full md:flex-col md:overflow-clip md:p-0 ${soldOut ? 'border-card' : 'border-mint'}`}
     >
-      {/* The cover fills what the text and the buttons leave free. Without buttons it is taller. */}
-      <div className={`relative h-[98px] w-[70px] shrink-0 overflow-hidden min-[410px]:h-[133px] min-[410px]:w-[95px] md:aspect-[225/207] md:h-auto md:w-full md:flex-1 ${faded}`}>
-        <div className="absolute inset-0">
+      {/* On larger screens the picture is 95px taller than its place, which is the height of the buttons.
+          -z-10 puts it behind the text, and the text covers what it does not need. */}
+      <div className={`relative h-[98px] w-[70px] shrink-0 overflow-hidden min-[410px]:h-[133px] min-[410px]:w-[95px] md:-z-10 md:aspect-[225/207] md:h-auto md:w-full md:flex-1 md:overflow-visible ${faded}`}>
+        <div className={`absolute inset-0 ${soldOut ? '' : 'md:-bottom-[95px]'}`}>
           {/* A new key resets the "image is broken" state when another product takes this place. */}
           <ProductCover key={product.cover_url} title={product.title} url={product.cover_url} />
         </div>
-        <p className="max-[409px]:hidden absolute inset-x-0 bottom-0 truncate bg-black/60 px-1 text-center text-[10px] leading-[22px] font-bold">
+        <p className={`${soldOut ? '' : 'card-platform'} max-[409px]:hidden absolute inset-x-0 bottom-0 truncate bg-black/60 px-1 text-center text-[10px] leading-[22px] font-bold`}>
           {product.platform}
         </p>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col pl-2 md:flex-none md:px-[15px] md:pt-[13px] md:pb-[15px]">
+      <div className={`${soldOut ? '' : 'card-text'} flex min-w-0 flex-1 flex-col bg-card pl-2 md:flex-none md:px-[15px] md:pt-[13px] md:pb-[15px]`}>
         <h3 title={product.name} className={`line-clamp-2 text-xs leading-[18px] font-bold md:h-9 ${faded}`}>
           {/* "after" makes the whole card clickable. The buttons lie above it with z-10. */}
           <Link to={page} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent">

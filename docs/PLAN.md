@@ -74,7 +74,7 @@ All routes are under `/api`. Errors share one JSON shape.
 | `GET /home/blocks/{type}` | One block's content |
 | `GET /products` | Store and search results: `q, platform, region, type, genre, min_price, max_price, sort, page` |
 | `GET /filters` | Available filter options |
-| `GET /products/{slug}`, `GET /products/{slug}/offers` | Product details; its offers |
+| `GET /products/{slug}`, `GET /products/{slug}/offers`, `GET /products/{slug}/versions` | Product details; its offers; the same game on other platforms and in other regions (added after phase 7) |
 | `GET /search/suggest?q=` | Dropdown: up to 5 titles, 6 products and the total |
 | `POST /auth/register`, `/auth/login`, `/auth/demo`, `/auth/logout`; `GET /auth/me` | Accounts, rate-limited. `/auth/demo` signs in the demo user, so no password sits in frontend code |
 | `POST /cart/quote` | Current prices and stock for the cart; open to guests |

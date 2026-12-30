@@ -1,4 +1,4 @@
-type Sort = { value: string; label: string }
+export type Sort = { value: string; label: string }
 
 const others: Sort[] = [
   { value: 'price_asc', label: 'Price: Low to High' },

@@ -587,3 +587,76 @@ useEffect(() => {
 The list says **when** the effect runs: after the first display, and when something in the list has changed. Without it, the effect runs every time the page is drawn. That worked here, because `orderEnded` does nothing the second time, but it was extra work and hard to explain.
 
 The rule: everything the effect uses from the component belongs in the list. [CartPage.tsx](../frontend/src/pages/CartPage.tsx) and [UnfinishedOrder.tsx](../frontend/src/components/checkout/UnfinishedOrder.tsx) follow it too.
+
+## After phase 7: polish and two new ideas
+
+We compared the site with eneba.com and with another public submission for this assignment. "Other versions" and "Best price" are ideas from that submission. The code is our own. Checkout did not change.
+
+### Card buttons that wait below the edge
+
+With a mouse, a product card shows its picture, name and price. When you point at it, the text moves up and two buttons appear. The rules are under `.card` in [index.css](../frontend/src/index.css).
+
+1. The buttons are always there, but the text block sits 95px lower, so they are below the edge of the card. `overflow-clip` cuts them off.
+2. On hover, the block moves up by 95px.
+3. **Why the card never changes its size:** the block has a margin of 95px above and **minus** 95px below. Together that is zero. On hover both become 0, which is also zero.
+
+| Who | When the buttons are visible |
+|---|---|
+| Mouse | While you point at the card |
+| Keyboard | When the Tab key reaches the card or one of its buttons (`:focus-visible`) |
+| Touch screen | Always, because a finger cannot point. `any-pointer: coarse` means "this device has a touch screen" |
+
+### Why Back lost your place
+
+You scrolled down the homepage, opened a product and pressed Back. You landed at the top.
+
+**The reason:** the router wanted to scroll to where you were, but React had just started and had no data. The page was almost empty, and an empty page cannot scroll down.
+
+**The fix:** [catalogMemory.ts](../frontend/src/catalogMemory.ts) keeps the last answers in a `Map`, a list of pairs: address and answer. [useApi.ts](../frontend/src/hooks/useApi.ts) uses it like this:
+
+1. An answer arrives and is remembered under its address.
+2. You press Back. `recall(path)` finds the old answer, so the page has its full height at once, and the router can scroll.
+3. **The request is still sent.** When the new answer arrives, it replaces the old one. If a price changed, you see the new price a moment later.
+4. If the request fails, the old answer is forgotten and you see the error message. An old price never stays.
+
+**What is remembered:** only `/home`, `/products` and `/filters`, which are the same for everybody. Orders, sign-in and the cart are not on the list, so they are never kept. The `Map` is only a variable, so a reload empties it.
+
+**A link still starts at the top.** The router gives every click a new key, and a new key has no saved position. Back uses the old key.
+
+### Drawn covers
+
+13 products have no picture. [coverStyle.ts](../frontend/src/coverStyle.ts) decides how their cover looks, and it needs only the title:
+
+- **Colour and shape:** it adds up the numbers of the letters in the first word. The remainder after dividing by 8 chooses one of 8 colours. So all Steam cards look related, and a product looks the same in the store, the cart and an order.
+- **The value:** `Steam Gift Card 20 EUR` is split into a name and `20 EUR`, which is shown large. The pattern asks for a number of at least two digits **and one word after it**, so `Farming Simulator 25` stays whole.
+
+[ProductCover.tsx](../frontend/src/components/product/ProductCover.tsx) draws it. The shapes are rings, stripes and squares, no logos.
+
+### Other versions
+
+Elden Ring is sold for Steam and Xbox, in several regions. Each is its own product, so each has its own page. They share the `title`.
+
+1. [ProductPage.tsx](../frontend/src/pages/ProductPage.tsx) now makes three requests at the same time: details, offers and versions.
+2. `versions()` in [ProductSearch.php](../backend/app/Services/Catalog/ProductSearch.php) takes the normal store list, sorted by price, and keeps the same title without the product itself. So a version always has the same price here as on its card, and sold-out ones come last.
+3. [ProductVersions.tsx](../frontend/src/components/product/ProductVersions.tsx) draws the links. A product without other versions shows nothing.
+
+**It always takes 4 queries:** the product, its versions, their platforms, their regions. A test compares 1 version with 5.
+
+**If this request fails,** only this part shows "could not be loaded" with "Try again". You can still buy.
+
+### Sorting offers and "Best price"
+
+All offers are already in the browser, so [offers.ts](../frontend/src/offers.ts) sorts them there, without a new request.
+
+- `toSorted` makes a **copy**. React's data must never be changed directly, or React may not notice.
+- `a || b` in the sorting means "if the first comparison gives 0, use the second". Sellers with the same rating are sorted by price, and equal prices by id. The order is therefore never random.
+- `bestOfferId` always sorts by price, whatever you have chosen, and takes the first one. The server uses the same rule for the yellow button, and a test checks that both choose the same offer.
+
+The sort list looks like the one in the store, because both use [SortMenu.tsx](../frontend/src/components/ui/SortMenu.tsx).
+
+### How the tests prove it
+
+- [ProductPageTest.php](../backend/tests/Feature/ProductPageTest.php): the right versions in the right order, the number of queries, and equal prices.
+- [offers.test.ts](../frontend/tests/offers.test.ts): every order, equal values, and that the mark stays on the same offer.
+- [catalogMemory.test.ts](../frontend/tests/catalogMemory.test.ts): public answers are remembered. Orders, sign-in and the cart never are.
+- [coverStyle.test.ts](../frontend/tests/coverStyle.test.ts): which titles have a value, and that related products look alike.

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation, useParams } from 'react-router'
-import type { OfferData, ProductDetails } from '../api/types'
+import type { OfferData, ProductCardData, ProductDetails } from '../api/types'
 import Container from '../components/layout/Container'
 import Breadcrumbs from '../components/product/Breadcrumbs'
 import OfferList from '../components/product/OfferList'
@@ -8,6 +8,7 @@ import PriceBox from '../components/product/PriceBox'
 import ProductCover from '../components/product/ProductCover'
 import ProductFacts from '../components/product/ProductFacts'
 import ProductInfo from '../components/product/ProductInfo'
+import ProductVersions from '../components/product/ProductVersions'
 import { useApi } from '../hooks/useApi'
 import NotFoundPage from './NotFoundPage'
 
@@ -22,6 +23,7 @@ function ProductContent({ slug }: { slug: string }) {
   const path = `/products/${encodeURIComponent(slug)}`
   const details = useApi<{ data: ProductDetails }>(path)
   const offers = useApi<{ data: OfferData[] }>(`${path}/offers`)
+  const versions = useApi<{ data: ProductCardData[] }>(`${path}/versions`)
 
   // "View offers" on a card leads to #offers, but that part exists only after the product has loaded.
   const loaded = details.data !== null
@@ -69,7 +71,8 @@ function ProductContent({ slug }: { slug: string }) {
         <div className="[grid-area:price] max-lg:-mx-5">
           <PriceBox product={product} />
         </div>
-        <div className="[grid-area:facts] lg:self-center">
+        <div className="grid gap-[30px] [grid-area:facts] lg:self-center">
+          <ProductVersions versions={versions} />
           <ProductFacts product={product} />
         </div>
         <div id="offers" className="scroll-mt-20 [grid-area:offers] max-lg:-mx-5">

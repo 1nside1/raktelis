@@ -182,6 +182,23 @@ A complete search takes 1 to 5 ms in Postgres. The longest one we allow, 100 cha
 | GTA V sells more than Minecraft in our made-up numbers, set by a migration | The first card on the homepage has a picture. The migration changes one number of one product, and runs by itself on Render | Run the seeder: no migration, but it also rewrites products and prices and tops up keys. Our own Minecraft picture: we may not use the official one |
 | The sign-in fields keep their names inside the field, as in the design, now in a lighter colour | Close to the design, and screen readers get the name from `aria-label` | A label above each field: still visible while you type, but different from the design |
 
+## Polish after phase 7
+
+On 2026-12-30 we compared the site with eneba.com and with another public submission for this assignment. "Other versions" and the "Best price" mark with sorting are **ideas** from that submission. No code, text or images were copied: ours is written from scratch for our own tables and components.
+
+| Decision | Why | Alternative and trade-off |
+|---|---|---|
+| "Other versions" on the product page: the same title on other platforms and in other regions, with prices | 73 of our 109 products have one. A sold-out product now leads straight to one that can be bought | Only the search: no new code, but the visitor must know that other versions exist |
+| Versions are found by an equal `title`. No new column | The title is already the name of the game, without platform and region | A column that groups products: needed if two different games had the same title, but one more value to keep right |
+| Versions have their own address, `/products/{slug}/versions`. It always takes 4 queries | If it fails, only this part shows a message, and the price and offers still work | Send them with the product: one request less, but a mistake there would break the page |
+| Offers are sorted in the browser | A product has at most 5 offers here, and all of them are already on the page. No waiting | Sort on the server: needed when the list is long and comes in pages, but every change is a new request |
+| "Best price" is always the cheapest offer, however the list is sorted. Of two equal prices, the one with the lower id | The mark never jumps, and it is the same offer that the yellow button adds. With one offer there is no mark, because there is nothing to compare | Mark the first row: less code, but wrong when sorted by rating |
+| With a mouse, the card buttons appear on hover or keyboard focus. On devices with a touch screen they are always visible (changed) | This is how eneba.com works. Our saved design pictures show the buttons all the time, which misled us. The picture now shows more of the cover | Always visible: simpler, but less like Eneba, and titles on covers were cut off |
+| The browser remembers the public catalog answers in memory, shows them at once, and always asks again | Back returned to the top, because the page was still empty when the browser wanted to scroll. Prices are refreshed a moment later | TanStack Query does this too, but is a library to learn. `sessionStorage` would survive a reload, but could keep old prices for longer |
+| Only addresses under `/home`, `/products` and `/filters` are remembered | A list of what is allowed is safe: a new private address is left out by itself. Orders, sign-in and the cart are always loaded | Remember everything except orders: shorter, but easy to forget a new private address |
+| If the refresh fails, the remembered page is replaced by the error message | An old price must not stay on the screen as if it were current | Keep the old page: friendlier when the connection is bad, but it could show a wrong price |
+| Drawn covers get one of our 8 colours and 3 shapes, chosen from the first word of the title. The value of a gift card is large | 13 products have no picture and all looked the same. The colours are ours, and there are no logos. White text has a contrast of at least 4.8 to 1 | Official pictures: nicer, but they are not ours to publish |
+
 ## Deliberate scope cuts
 
 The brief says a few features done extensively beat many minimal ones. These are left out completely, with no dead buttons or links:
@@ -221,3 +238,4 @@ These three need an email service, which we left out on purpose.
 - 2026-12-30 (phase 5, after the live test): `no-store` now covers all order answers, not only a single order.
 - 2026-12-30 (phase 6): the "Search" section now has all decisions, measurements and known weak spots. New: the `platforms.aliases` column, a new form of `search_text`, "Best match" as the default order of a search. No new tables, indexes or libraries.
 - 2026-12-30 (phase 7): added the "Finishing touches" section. Discount codes are now a deliberate scope cut. Corrected the session decision: a guest does get a session row. No new libraries.
+- 2026-12-30 (after phase 7): added the "Polish after phase 7" section: other versions, offer sorting with "Best price", card buttons on hover, remembered catalog pages and new drawn covers. One new address, no new tables or libraries. Checkout is unchanged.

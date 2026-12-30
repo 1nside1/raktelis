@@ -90,6 +90,32 @@
 }
 
 /*
+  Product cards: with a mouse, the buttons appear when you point at the card or reach it with the Tab key.
+  Until then the text sits 95px lower, so the buttons are below the edge of the card, where they are cut off.
+  The two margins always add up to zero. That is why the card never changes its size.
+  A device with a touch screen cannot point, so there the buttons are always visible.
+*/
+@media (width >= 48rem) and (hover: hover) and (not (any-pointer: coarse)) {
+  .card-text {
+    margin-block: 95px -95px;
+    transition: margin 0.3s ease-in-out;
+  }
+
+  .card-platform {
+    bottom: -95px;
+    transition: bottom 0.3s ease-in-out;
+  }
+
+  .card:is(:hover, :has(:focus-visible)) .card-text {
+    margin-block: 0;
+  }
+
+  .card:is(:hover, :has(:focus-visible)) .card-platform {
+    bottom: 0;
+  }
+}
+
+/*
   The open sort list. "base-select" lets us style it while the browser keeps doing the keyboard and
   screen reader work. Browsers without it show their own list, which works the same.
 */

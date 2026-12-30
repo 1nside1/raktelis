@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductKey;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 /** Finds products for the store: filters, search by name, sorting and pages. */
 class ProductSearch
@@ -73,6 +74,20 @@ class ProductSearch
     public function find(string $slug): ?Product
     {
         return $this->filter([])->with(['platform', 'region', 'genre'])->firstWhere('products.slug', $slug);
+    }
+
+    /**
+     * The other products with the same title: the same game on another platform or in another region.
+     * Cheapest first, sold out last.
+     *
+     * @return Collection<int, Product>
+     */
+    public function versions(Product $product): Collection
+    {
+        return $this->sorted(['sort' => 'price_asc'])
+            ->where('products.title', $product->title)
+            ->whereKeyNot($product->id)
+            ->get();
     }
 
     /**

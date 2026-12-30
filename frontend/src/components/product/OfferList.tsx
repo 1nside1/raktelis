@@ -1,20 +1,35 @@
+import { useState } from 'react'
 import type { OfferData } from '../../api/types'
 import { formatPrice } from '../../format'
 import type { ApiResult } from '../../hooks/useApi'
+import { bestOfferId, OFFER_SORTS, sortOffers } from '../../offers'
 import AddToCartButton from '../cart/AddToCartButton'
 import { StarIcon, VerifiedIcon } from '../ui/icons'
+import SortMenu from '../ui/SortMenu'
 import Price from './Price'
 
-/** Every seller who has this product in stock, cheapest first. The server sorts them. */
+/**
+ * Every seller who has this product in stock. All offers are already here, so sorting them needs no new request.
+ * There is nothing to sort or to mark when only one seller is left.
+ */
 export default function OfferList({ offers }: { offers: ApiResult<{ data: OfferData[] }> }) {
   const list = offers.data?.data
+  const [sort, setSort] = useState('')
+  const best = list ? bestOfferId(list) : null
 
   return (
     <section aria-label="Offers">
-      <h2 className="mb-[15px] text-lg leading-[23px] font-bold max-lg:px-5">
-        {list && list.length > 0 && <span className="text-region">{list.length} </span>}
-        {list?.length === 1 ? 'offer' : list?.length ? 'offers' : 'Offers'}
-      </h2>
+      <div className="mb-[15px] flex items-center justify-between gap-5 max-lg:px-5">
+        <h2 className="text-lg leading-[23px] font-bold">
+          {list && list.length > 0 && <span className="text-region">{list.length} </span>}
+          {list?.length === 1 ? 'offer' : list?.length ? 'offers' : 'Offers'}
+        </h2>
+        {best !== null && (
+          <div className="text-sm">
+            <SortMenu label="Sort offers by" choices={OFFER_SORTS} value={sort} onChange={setSort} />
+          </div>
+        )}
+      </div>
 
       {offers.failed && (
         <p role="alert" className="bg-row px-5 py-10 text-center text-soft">
@@ -28,15 +43,15 @@ export default function OfferList({ offers }: { offers: ApiResult<{ data: OfferD
       {list?.length === 0 && <p className="bg-row px-5 py-10 text-center text-soft">No offers right now.</p>}
 
       <ul className="grid gap-2">
-        {list?.map((offer) => (
-          <Offer key={offer.id} offer={offer} />
+        {list && sortOffers(list, sort).map((offer) => (
+          <Offer key={offer.id} offer={offer} best={offer.id === best} />
         ))}
       </ul>
     </section>
   )
 }
 
-function Offer({ offer }: { offer: OfferData }) {
+function Offer({ offer, best }: { offer: OfferData; best: boolean }) {
   const { seller } = offer
 
   return (
@@ -72,6 +87,7 @@ function Offer({ offer }: { offer: OfferData }) {
         <p className={`text-xs leading-[18px] font-medium ${offer.stock === 1 ? 'text-region-limited' : 'text-muted'}`}>
           {offer.stock === 1 ? 'Only 1 key left' : `${offer.stock} keys in stock`}
         </p>
+        {best && <p className="mt-1 inline-block rounded-full border border-discount px-2 text-[11px] leading-4 font-bold text-discount">Best price</p>}
       </div>
       <AddToCartButton icon offerId={offer.id} price={offer.price_cents} name={`${seller.name}, ${formatPrice(offer.price_cents)}`} className="lg:ml-5" />
     </li>

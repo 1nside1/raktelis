@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Genre;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\CreatesProducts;
 use Tests\TestCase;
 
@@ -62,9 +63,61 @@ class ProductPageTest extends TestCase
         $this->getJson('/api/products/portal/offers')->assertOk()->assertExactJson(['data' => []]);
     }
 
+    public function test_versions_are_the_same_title_elsewhere_cheapest_first_and_sold_out_last(): void
+    {
+        $this->createProduct('DOOM', 500);
+        $this->createProduct('DOOM', null, ['slug' => 'doom-psn'], 'PSN');
+        $this->createProduct('DOOM', 900, ['slug' => 'doom-xbox'], 'Xbox Live', 'Europe');
+        $this->createProduct('DOOM', 300, ['slug' => 'doom-turkey'], 'Steam', 'Turkey');
+        $this->createProduct('DOOM Eternal', 100);
+
+        $versions = $this->getJson('/api/products/doom/versions')->assertOk();
+
+        $this->assertSame(['doom-turkey', 'doom-xbox', 'doom-psn'], $versions->json('data.*.slug'));
+        $this->assertSame([300, 900, null], $versions->json('data.*.price_cents'));
+        $versions->assertJsonPath('data.1.platform', 'Xbox Live')->assertJsonPath('data.1.region.slug', 'europe');
+
+        $this->getJson('/api/products/doom-eternal/versions')->assertOk()->assertExactJson(['data' => []]);
+    }
+
+    public function test_versions_take_the_same_number_of_queries_however_many_there_are(): void
+    {
+        $this->createProduct('Portal', 500);
+        $this->createProduct('Portal', 500, ['slug' => 'portal-1'], 'PSN');
+        $few = $this->countQueries('/api/products/portal/versions');
+
+        foreach (range(2, 5) as $number) {
+            $this->createProduct('Portal', 500, ['slug' => "portal-{$number}"], "Platform {$number}", "Region {$number}");
+        }
+
+        $this->assertSame(4, $few); // the product, its versions, their platforms, their regions
+        $this->assertSame($few, $this->countQueries('/api/products/portal/versions'));
+    }
+
+    public function test_of_two_equally_cheap_offers_the_price_box_and_the_list_choose_the_same_one(): void
+    {
+        $product = $this->createProduct('Portal', null);
+        $first = $this->createOffer($product, 500);
+        $this->createOffer($product, 500);
+
+        $this->getJson('/api/products/portal')->assertJsonPath('data.offer_id', $first->id);
+        $this->getJson('/api/products/portal/offers')->assertJsonPath('data.0.id', $first->id);
+    }
+
+    private function countQueries(string $address): int
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->getJson($address)->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    }
+
     public function test_an_unknown_product_returns_404(): void
     {
         $this->getJson('/api/products/nope')->assertNotFound()->assertJsonPath('message', 'Product not found.');
         $this->getJson('/api/products/nope/offers')->assertNotFound();
+        $this->getJson('/api/products/nope/versions')->assertNotFound();
     }
 }
