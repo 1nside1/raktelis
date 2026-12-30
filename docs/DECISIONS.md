@@ -158,6 +158,8 @@ With the swapped letters added, we calculate that about 95% of the typos are fou
 
 A complete search takes 1 to 5 ms in Postgres. The longest one we allow, 100 characters in 12 words that all look like typos, takes about 3 ms.
 
+**On the live site,** suggestions took 0.16 seconds in the middle of 41 requests, and at most 0.22 (measured on 2026-12-30). The 250 ms wait after the last key comes on top.
+
 **When it grows:** with tens of thousands of products, typo search should use the `<<%` operator, which can use the index (0.1 ms in the same test).
 
 ### Known weak spots
@@ -166,6 +168,7 @@ A complete search takes 1 to 5 ms in Postgres. The longest one we allow, 100 cha
 - **A wrong number finds nothing:** `gta 6`, `payday2`.
 - **A half-typed typo finds nothing yet.** `mincra` is empty, `mincraf` works.
 - **A corrected swap is not ranked as if it were typed right.** `xbxo` finds all 22 Xbox products, but the Xbox gift card is not first.
+- **Cloudflare blocks texts that look like an attack,** such as `' OR 1=1 --`, before they reach our app. The results page then says that the products could not be loaded.
 - **A cancelled request is cancelled only in the browser.** The server may still finish the query.
 
 `SearchListTest` keeps 41 real searches with their results, including these weak spots.
