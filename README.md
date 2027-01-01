@@ -67,7 +67,7 @@ More in [DECISIONS.md](docs/DECISIONS.md#known-limitations).
 - **Decisions:** Claude recommended options for the scope and the architecture. I checked and adjusted the recommendations, and I made the decisions.
 - **Two ideas from elsewhere:** "Other versions" and the "Best price" mark with sorting came from looking at another public submission for this assignment. Only the ideas: no code was copied.
 - **Testing:** I tried every phase myself, and also asked Claude Code to test it in more detail.
-- **A separate Claude chat** helped me with planning, with writing prompts for Claude Code, and with reviewing its plans. That chat is not part of the exported history.
+- **A separate Claude chat** helped me with planning, with writing prompts for Claude Code, and with reviewing its plans. The full chat, in Lithuanian and English, is in [Web_chat.md](docs/Web_chat.md).
 - **Questions about the code:** after phases 1 and 2, Claude Code asked me questions to check that I understood it. My answers were drafted with the help of that separate chat. I moved the remaining questions to after the submission, and study the code from [WALKTHROUGH.md](docs/WALKTHROUGH.md).
 - **The full Claude Code history** is in [ai-chat-history.md](docs/ai-chat-history.md), made by [export-chat.mjs](scripts/export-chat.mjs). It has every prompt and response. Tool calls are shortened, and secrets are removed.
 
