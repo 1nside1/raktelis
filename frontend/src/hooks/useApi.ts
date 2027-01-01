@@ -7,6 +7,24 @@ type Result<T> = { request: string; data: T | null; failed: boolean; notFound: b
 /** What useApi returns, for components that receive it as a prop. */
 export type ApiResult<T> = ReturnType<typeof useApi<T>>
 
+const RELOADED_KEY = 'raktelis-reloaded'
+
+/**
+ * For status 401: the session has ended, but the page still thinks that you are signed in. A reload asks the
+ * server again, which leads to the sign-in page and back. At most once a minute, so it can never become a loop.
+ */
+function reloadOnce(): boolean {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(RELOADED_KEY)) < 60_000) return false
+    sessionStorage.setItem(RELOADED_KEY, String(Date.now()))
+  } catch {
+    return false // the browser cannot remember the reload, so do not start one
+  }
+
+  window.location.reload()
+  return true
+}
+
 /**
  * Loads data from our API, and loads again when the path changes or retry() is called.
  * While new data is loading, the previous data stays available, so the page does not flash.
@@ -30,6 +48,8 @@ export function useApi<T>(path: string) {
       .catch((error) => {
         // An aborted request is not an error: a newer one has replaced it.
         if (!controller.signal.aborted) {
+          if (error instanceof ApiError && error.status === 401 && reloadOnce()) return
+
           forget(path)
           const notFound = error instanceof ApiError && error.status === 404
           setResult({ request, data: null, failed: true, notFound })

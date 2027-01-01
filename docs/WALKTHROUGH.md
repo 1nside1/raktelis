@@ -670,3 +670,30 @@ The sort list looks like the one in the store, because both use [SortMenu.tsx](.
 - **No empty filter groups.** `usefulOptions` in [filterGroups.ts](../frontend/src/filterGroups.ts) keeps the choices that have products or are ticked. If none is left, the whole group is hidden, such as "Genre" for gift cards.
 - **Loading.** [ProductSkeleton.tsx](../frontend/src/components/product/ProductSkeleton.tsx) uses the same `.product-layout` as the real page, so the grey blocks are where the picture, price and offers will be.
 - **Shared links.** The `og:` lines in [index.html](../frontend/index.html) are read by programs such as Slack. They do not run React, so these lines must already be in the file. The picture is `frontend/public/share.jpg`.
+
+## The final review: nine small bugs
+
+Before submitting, the whole project was reviewed once more. These bugs were found by trying them out, and each got the smallest possible fix. The code for orders, payments and keys did not change.
+
+### In the browser
+
+- **Fast clicks on "+" were lost.** The cart showed the number from the server's last answer, so three quick clicks all started from the same number. [CartLine.tsx](../frontend/src/components/cart/CartLine.tsx) now uses `Math.min(item.quantity, line.max_quantity)` everywhere. `item` is the cart in the browser, which changes at once. `line` is the server's answer, which says how many can be bought.
+- **A very quick sign-in could be undone.** When the sign-in page opens, React asks `/auth/me` who you are. If you signed in before that answer came, the late answer said "guest", and its old cookie replaced the new one. [AuthPage.tsx](../frontend/src/components/auth/AuthPage.tsx) now disables both buttons while `loading` is true.
+- **"My orders" did not work after the session had ended.** The server said 401, but the page still showed your name, and "Try again" never helped. `reloadOnce()` in [useApi.ts](../frontend/src/hooks/useApi.ts) now reloads the page. React then asks again who is signed in, `RequireUser` opens the sign-in page, and after signing in you are back.
+  - **Why it cannot become a loop:** the time of the reload is saved in `sessionStorage`, which survives a reload. There is no second reload within a minute. If the browser does not allow saving, there is no reload at all. You then see the error message as before.
+
+### On the server
+
+- **Addresses with a slash at the end did not open.** Laravel's standard `.htaccess` redirects `/store/` to `/store`. Apache runs behind Render's proxy and knows only its own port, so it sent visitors to `http://...:10000/store`, which nobody can reach. The redirect is gone. Laravel and React Router both accept the slash.
+- **Two registrations with the same email at the same moment.** Both passed the check "is this email free?", and then the database refused the second one. That was a 500. [SignIn.php](../backend/app/Services/Account/SignIn.php) now catches this error and gives the normal message. The check before saving is for a friendly answer; the unique rule in the database is what really protects us.
+- **Strange characters.** Postgres cannot store a null byte, and bcrypt refuses it. The rule `CLEAN_TEXT` in [LoginRequest.php](../backend/app/Http/Requests/LoginRequest.php) allows no control characters. `\P{Cc}` means "any character that is not a control character". The `u` at the end makes PHP read the text as UTF-8, and broken UTF-8 never matches. Signing in uses the rule only for the email: a wrong password is simply wrong.
+- **72 bytes, not 72 letters.** bcrypt reads only the first 72 bytes of a password, and "€" needs 3. So a password of 72 "€" could be opened with its first 24. [RegisterRequest.php](../backend/app/Http/Requests/RegisterRequest.php) now counts with `strlen()`, which counts bytes.
+- **An impossible page in the order history.** `?page=9223372036854775807` gave a 500, because the number became too large when it was multiplied by 10. The history now has the same limit as the store: 1 to 10000.
+- **A cart with thousands of lines.** Laravel checked every line before it said "too many", which took seconds and a lot of memory. [CartQuoteRequest.php](../backend/app/Http/Requests/CartQuoteRequest.php) now counts first. `PlaceOrderRequest` builds on the same rules, so it is covered too.
+
+### How the tests prove it
+
+- [AuthTest.php](../backend/tests/Feature/AuthTest.php): strange characters, 72 bytes, and an email that another request saves between our check and our save.
+- [CartQuoteTest.php](../backend/tests/Feature/CartQuoteTest.php) and [OrderTest.php](../backend/tests/Feature/OrderTest.php): a cart where every line is wrong too. Only the number of lines is reported, so the lines were not checked.
+- [OrderTest.php](../backend/tests/Feature/OrderTest.php): impossible pages, and two rules that had no test. An order can still be paid after the seller changes the price or switches the offer off, and the amount stays the same.
+- [StartupTest.php](../backend/tests/Feature/StartupTest.php): `.htaccess` contains no redirect.

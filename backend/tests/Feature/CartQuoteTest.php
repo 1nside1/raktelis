@@ -94,6 +94,13 @@ class CartQuoteTest extends TestCase
         ];
     }
 
+    public function test_a_cart_with_too_many_lines_is_rejected_without_checking_the_lines(): void
+    {
+        // Every line is wrong as well, but only the number of lines is reported.
+        $this->quote(array_fill(0, 11, ['offer_id' => 'x', 'quantity' => 0]))
+            ->assertUnprocessable()->assertOnlyJsonValidationErrors('items');
+    }
+
     public function test_the_number_of_queries_does_not_depend_on_the_size_of_the_cart(): void
     {
         $offers = array_map(fn (string $title) => $this->createOffer($this->createProduct($title, null), 500), ['One', 'Two', 'Three']);

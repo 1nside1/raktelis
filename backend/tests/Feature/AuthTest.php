@@ -6,6 +6,7 @@ use App\Models\User;
 use Database\Seeders\DemoUserSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -47,7 +48,55 @@ class AuthTest extends TestCase
             'a list as email' => [['email' => ['a@example.com']], 'email'],
             'a short password' => [['password' => '1234567'], 'password'],
             'no name' => [['name' => ' '], 'name'],
+            'a null byte in the name' => [['name' => "Jo\0nas"], 'name'],
+            'a control character in the name' => [['name' => "Jo\x1Bnas"], 'name'],
+            'a null byte in the email' => [['email' => "new\0x@example.com"], 'email'],
+            'a null byte in the password' => [['password' => "long\0enough"], 'password'],
+            'a line break in the password' => [['password' => "long-enough\n"], 'password'],
+            '25 letters with 75 bytes as password' => [['password' => str_repeat('€', 25)], 'password'],
         ];
+    }
+
+    public function test_a_password_of_exactly_72_bytes_is_accepted(): void
+    {
+        $password = str_repeat('€', 24);
+
+        $this->postJson('/api/auth/register', ['name' => 'Jonas', 'email' => 'new@example.com', 'password' => $password])->assertCreated();
+        $this->assertTrue(Hash::check($password, User::sole()->password));
+    }
+
+    #[DataProvider('brokenTexts')]
+    public function test_broken_utf8_is_rejected(string $path, string $field): void
+    {
+        // As a form, because JSON cannot contain broken UTF-8.
+        $form = ['name' => 'Jonas', 'email' => 'new@example.com', 'password' => 'long-enough'];
+        $form[$field] = "\xFF".$form[$field];
+
+        $this->post("/api/auth/{$path}", $form, ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertOnlyJsonValidationErrors($field);
+    }
+
+    public static function brokenTexts(): array
+    {
+        return [['register', 'name'], ['register', 'email'], ['register', 'password'], ['login', 'email'], ['login', 'password']];
+    }
+
+    public function test_sign_in_with_a_null_byte_is_an_ordinary_mistake(): void
+    {
+        $this->login("jonas\0x@example.com", 'long-enough')->assertUnprocessable()->assertOnlyJsonValidationErrors('email');
+        $this->login('jonas@example.com', "long\0enough")->assertUnprocessable()->assertOnlyJsonValidationErrors('password');
+    }
+
+    public function test_the_same_new_email_twice_at_the_same_moment_is_rejected(): void
+    {
+        // Another request saves the email after our check, but before we save it.
+        User::creating(fn () => DB::table('users')->insert(['name' => 'First', 'email' => 'new@example.com', 'password' => 'x']));
+
+        $this->postJson('/api/auth/register', ['name' => 'Second', 'email' => 'new@example.com', 'password' => 'long-enough'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email' => 'This email already has an account.']);
+        $this->assertGuest();
     }
 
     public function test_the_database_refuses_an_email_with_capital_letters(): void

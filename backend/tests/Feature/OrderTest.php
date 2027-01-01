@@ -172,6 +172,15 @@ class OrderTest extends TestCase
         ];
     }
 
+    public function test_an_order_with_too_many_lines_is_rejected_without_checking_the_lines(): void
+    {
+        $this->postJson('/api/orders', [
+            'checkout_token' => (string) Str::uuid(),
+            'shown_total_cents' => 500,
+            'items' => array_fill(0, 11, ['offer_id' => 'x', 'quantity' => 0]),
+        ])->assertUnprocessable()->assertOnlyJsonValidationErrors('items');
+    }
+
     public function test_the_sixth_order_in_a_minute_is_blocked(): void
     {
         for ($i = 0; $i < 5; $i++) {
@@ -199,6 +208,20 @@ class OrderTest extends TestCase
         $this->assertCount(3, array_unique(array_merge(...$keys)));
         $this->travel(1)->days();
         $this->assertSame($keys, $this->show($order)->assertJsonPath('data.status', 'paid')->json('data.items.*.keys'));
+    }
+
+    #[TestWith([['price_cents' => 900]])]
+    #[TestWith([['is_active' => false]])]
+    public function test_a_later_change_of_the_offer_does_not_stop_the_payment_or_change_its_amount(array $change): void
+    {
+        $offer = $this->offer('Portal', 500, keys: 2);
+        $order = $this->place([$offer->id => 2], 1000);
+        $offer->update($change);
+
+        $this->pay($order)->assertOk()->assertJsonPath('data.status', 'paid')->assertJsonPath('data.total_cents', 1000);
+
+        $this->assertDatabaseHas('payments', ['order_id' => $order->json('data.id'), 'status' => 'approved', 'amount_cents' => 1000]);
+        $this->assertCount(2, $this->show($order)->json('data.items.0.keys'));
     }
 
     public function test_paying_twice_charges_once(): void
@@ -407,6 +430,16 @@ class OrderTest extends TestCase
         $this->getJson('/api/orders')->assertJsonCount(10, 'data')->assertJsonPath('data.0.id', $last)
             ->assertJsonPath('data.0.status', 'pending')->assertJsonPath('data.1.status', 'expired')->assertJsonPath('meta.last_page', 2);
         $this->getJson('/api/orders?page=2')->assertJsonCount(2, 'data');
+    }
+
+    #[TestWith(['9223372036854775807'])]
+    #[TestWith(['10001'])]
+    #[TestWith(['0'])]
+    public function test_the_history_refuses_an_impossible_page(string $page): void
+    {
+        $this->place([$this->offer('Portal', 500)->id => 1], 500)->assertCreated();
+
+        $this->getJson("/api/orders?page={$page}")->assertUnprocessable()->assertOnlyJsonValidationErrors('page');
     }
 
     private function countQueries(): int

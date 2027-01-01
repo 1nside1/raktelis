@@ -18,7 +18,7 @@ type Props = {
 
 /** The frame, the form and the demo button that "Log in" and "Create account" share. */
 export default function AuthPage({ title, action, button, question, other, children }: Props) {
-  const { user, signIn } = useAuth()
+  const { user, loading, signIn } = useAuth()
   const location = useLocation()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -26,6 +26,9 @@ export default function AuthPage({ title, action, button, question, other, child
 
   // Also runs right after signing in, because then "user" changes.
   if (user) return <Navigate to={returnPath(location.state)} replace />
+
+  // While "loading", the server is still telling who is signed in. That late answer would undo a sign-in made now.
+  const disabled = busy || loading
 
   async function send(path: 'login' | 'register' | 'demo', form?: Record<string, string>) {
     setBusy(true)
@@ -80,7 +83,7 @@ export default function AuthPage({ title, action, button, question, other, child
                 {message}
               </p>
             )}
-            <button type="submit" disabled={busy} className="mt-[23px] h-9 w-full bg-accent text-[15px] font-bold text-black hover:brightness-110 disabled:opacity-60">
+            <button type="submit" disabled={disabled} className="mt-[23px] h-9 w-full bg-accent text-[15px] font-bold text-black hover:brightness-110 disabled:opacity-60">
               {button}
             </button>
           </form>
@@ -89,7 +92,7 @@ export default function AuthPage({ title, action, button, question, other, child
             or
           </div>
 
-          <button type="button" disabled={busy} onClick={() => send('demo')} className="h-[50px] w-full bg-white text-sm font-bold text-black hover:bg-link disabled:opacity-60 lg:h-10">
+          <button type="button" disabled={disabled} onClick={() => send('demo')} className="h-[50px] w-full bg-white text-sm font-bold text-black hover:bg-link disabled:opacity-60 lg:h-10">
             Use demo account
           </button>
           <p className="mt-3 text-xs leading-[18px] text-soft">

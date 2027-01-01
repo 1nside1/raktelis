@@ -18,6 +18,8 @@ class OrderController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
+        $request->validate(['page' => ['nullable', 'integer', 'min:1', 'max:10000']]); // the same limit as in the store
+
         return OrderResource::collection(
             $request->user()->orders()->with(OrderResource::WITH)->latest()->latest('id')->paginate(10)
         );

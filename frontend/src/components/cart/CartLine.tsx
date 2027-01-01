@@ -11,6 +11,8 @@ export default function CartLine({ item, line }: { item: CartItem; line: CartLin
   const { product } = line
   const name = product?.name ?? 'This offer no longer exists'
   const soldOut = line.max_quantity === 0
+  // From the browser's own cart, so it follows every click at once. "line" only changes when the server answers.
+  const quantity = Math.min(item.quantity, line.max_quantity)
   const faded = soldOut ? 'opacity-50' : ''
 
   const step = 'flex size-9 items-center justify-center text-xl font-bold hover:text-accent disabled:text-white/40'
@@ -54,20 +56,20 @@ export default function CartLine({ item, line }: { item: CartItem; line: CartLin
             <div className="flex items-center max-lg:-ml-3 lg:ml-auto">
               <button
                 type="button"
-                onClick={() => setQuantity(item.offerId, line.quantity - 1)}
-                disabled={line.quantity <= 1}
+                onClick={() => setQuantity(item.offerId, quantity - 1)}
+                disabled={quantity <= 1}
                 aria-label={`One less: ${name}`}
                 className={step}
               >
                 -
               </button>
-              <span className="w-6 text-center" aria-label={`Quantity: ${line.quantity}`}>
-                {line.quantity}
+              <span className="w-6 text-center" aria-label={`Quantity: ${quantity}`}>
+                {quantity}
               </span>
               <button
                 type="button"
-                onClick={() => setQuantity(item.offerId, line.quantity + 1)}
-                disabled={line.quantity >= line.max_quantity}
+                onClick={() => setQuantity(item.offerId, quantity + 1)}
+                disabled={quantity >= line.max_quantity}
                 aria-label={`One more: ${name}`}
                 className={step}
               >
